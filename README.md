@@ -28,7 +28,7 @@
 
 ## 开始使用
 
-双击 **OwnTeacher.exe**。使用 AI 前请先在本机安装并登录相应 CLI，确保从 PATH 可以找到它。安装后重新打开应用。
+Windows x64 推荐双击 **OwnTeacher-0.6.1-x64-setup.exe**，按中文向导为当前用户安装，之后从开始菜单打开 OwnTeacher。便携版仍可双击 **OwnTeacher.exe**。两者默认共用同一用户的学习数据，安装或切换前请关闭已运行的 OwnTeacher，不要同时打开两份。卸载时如需保留课程和笔记，请勿选择删除应用数据。使用 AI 前请先在本机安装并登录相应 CLI，确保从 PATH 可以找到它。安装后重新打开应用。
 
 1. **选择助教**。前三个常用 Harness 保留独立卡片，Qwen Code 和 agy 在「更多 Harness」下拉菜单中。展开模型菜单，可搜索、输入完整模型 ID，或沿用 CLI 默认模型。在设置里可以随时切换。
 2. **学习目标**。写下想学的内容，选填学习访谈后点击「开始小测」。所选助教会围绕这个目标生成 5 到 8 道核心题，包括单选和简答。
@@ -85,9 +85,10 @@ npm test
 npm run build
 cargo test --manifest-path src-tauri/Cargo.toml
 npm run tauri -- build --no-bundle --ci
+npm run installer
 ```
 
-默认输出为 `src-tauri/target/release/ownteacher.exe`。本机同时安装五个 CLI 时，运行 `cargo test --manifest-path src-tauri/Cargo.toml installed_cli_entrypoints -- --ignored --nocapture` 额外检查可执行入口。
+便携程序输出为 `src-tauri/target/release/ownteacher.exe`，`npm run installer` 生成的 NSIS 安装包位于 `src-tauri/target/release/bundle/nsis/`。本机同时安装五个 CLI 时，运行 `cargo test --manifest-path src-tauri/Cargo.toml installed_cli_entrypoints -- --ignored --nocapture` 额外检查可执行入口。
 
 - [App.vue](src/App.vue) 管理主界面，[TitleBar.vue](src/components/TitleBar.vue) 实现标题栏。[Setup.vue](src/components/Setup.vue)、[Planner.vue](src/components/Planner.vue) 和 [Study.vue](src/components/Study.vue) 对应选择助教、课程编排和学习。
 - [Dashboard.vue](src/components/Dashboard.vue) 展示学习概览。[overview.ts](src/overview.ts) 根据现有进度计算最近七天的新学记录和复习日程。

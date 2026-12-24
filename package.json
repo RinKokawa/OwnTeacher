@@ -8,6 +8,7 @@
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
+    "installer": "tauri build --bundles nsis --ci",
     "test": "node --experimental-strip-types --test tests/*.test.mjs"
   },
   "dependencies": {

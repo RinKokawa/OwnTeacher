@@ -4,6 +4,7 @@ src-tauri/target/
 src-tauri/gen/
 *.log
 /OwnTeacher.exe
+/OwnTeacher-*-setup.exe
 /docs/*-backup.zip
 .DS_Store
 .vscode/
