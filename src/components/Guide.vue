@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { inlineMarkdown } from '../render'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import {
   ArrowUpRight,
@@ -124,7 +125,7 @@ async function visit(url: string) {
         /></label>
       </div>
     </div>
-    <p v-if="w.unit?.focus" class="focus">{{ w.unit.focus }}</p>
+    <p v-if="w.unit?.focus" class="focus" v-html="inlineMarkdown(w.unit.focus)" />
     <p v-else class="focus">先看一个例子，试着用自己的话解释「{{ w.unit?.title }}」。</p>
     <button
       class="reference"

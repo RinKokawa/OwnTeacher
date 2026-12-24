@@ -418,6 +418,10 @@ fn prompt(lesson: &Lesson, task: &Task, index: usize) -> Reply<String> {
     let mut out=format!("{ROLE}\n课程：{}\n学习目标：{}\n已有基础：{}\n课程大纲：{}\n当前第 {} 节：{}（{} 分钟）\n本节目标：{}\n",
         lesson.title,lesson.goal,lesson.level,lesson.units.iter().map(|u|u.title.as_str()).collect::<Vec<_>>().join(" → "),
         index+1,unit.title,unit.minutes,unit.objective);
+    if matches!(task, Task::Teach | Task::Chat) {
+        out.push_str(r#"数学表达式用 $...$，独立公式用单独一行的 $$...$$，需要展示源码时才用反引号。不要在题干里提前展示待判断的排版效果。JSON 字符串中 LaTeX 的反斜杠必须双写。
+"#);
+    }
     match task {
         Task::Teach=>{
             let schema=r#"{"cards":[{"title":"一个知识点","body":"两三个短段落，带实例","question":"独立的应用情境","options":["选项一","选项二","选项三"],"correct":1,"explanation":"解释原理、正确理由与常见误解"}]}"#;

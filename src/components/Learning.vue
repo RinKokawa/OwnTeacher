@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { inlineMarkdown } from '../render'
 import { computed, watch, nextTick, ref, onMounted, onUnmounted } from 'vue'
 import {
   ArrowRight,
@@ -161,8 +162,8 @@ function today() {
           <template v-if="u.day">第 {{ u.day }} 天 <i /></template>第 {{ w.chapter + 1 }} /
           {{ c.units.length }} 节 <i /> <Clock3 :size="14" />{{ u.minutes }} 分钟
         </div>
-        <h1>{{ u.title }}</h1>
-        <p class="objective">{{ u.objective }}</p>
+        <h1 v-html="inlineMarkdown(u.title)" />
+        <p class="objective" v-html="inlineMarkdown(u.objective)" />
         <Guide :w="w" />
         <details class="material" :open="!!u.material">
           <summary>带入资料中的例子或摘录 <span>选填</span></summary>
@@ -206,7 +207,7 @@ function today() {
           <div class="finish-title">
             <CheckCircle2 :size="25" />{{ rest ? '今天的目标完成了' : '学完了这一节' }}
           </div>
-          <h1>{{ u.title }}</h1>
+          <h1 v-html="inlineMarkdown(u.title)" />
           <p class="focus">
             已练习
             {{ learn.cards.filter((x) => x.memory).length }}
@@ -214,7 +215,7 @@ function today() {
           </p>
           <div v-for="x in learn.cards.filter((x) => x.memory)" :key="x.question" class="recap">
             <Check v-if="x.memory?.streak" :size="15" /><RotateCcw v-else :size="15" />
-            <span>{{ x.title }}</span><small>{{ dateLabel(x.memory!.due) }} 复习</small>
+            <span v-html="inlineMarkdown(x.title)" /><small>{{ dateLabel(x.memory!.due) }} 复习</small>
           </div>
           <button class="primary study-cta" v-if="w.daily.due.length || w.next" @click="today">
             {{ w.daily.due.length ? '开始复习' : rest ? '再学一段' : '进入下一节' }}
@@ -222,7 +223,7 @@ function today() {
           </button>
         </template>
         <template v-else>
-          <div class="chapter-label">{{ u.title }}</div>
+          <div class="chapter-label" v-html="inlineMarkdown(u.title)" />
           <div class="study-meta">
             <strong v-if="w.review"><RotateCcw :size="14" />间隔复习</strong>
             <strong v-else
@@ -239,7 +240,7 @@ function today() {
             </div>
           </div>
           <template v-if="phase === 'read'">
-            <h1>{{ card.title }}</h1>
+            <h1 v-html="inlineMarkdown(card.title)" />
             <div class="prose bite" v-html="markdown(card.body)" />
             <div class="study-actions">
               <button class="primary" @click="w.practice">
@@ -251,7 +252,7 @@ function today() {
             </div>
           </template>
           <template v-else>
-            <h2 class="prompt">{{ card.question }}</h2>
+            <h2 class="prompt" v-html="inlineMarkdown(card.question)" />
             <div class="pick-list exercise">
               <button
                 v-for="(i, slot) in order"
@@ -263,7 +264,7 @@ function today() {
                 }"
                 @click="w.respond(i)"
               >
-                <b>{{ String.fromCharCode(65 + slot) }}</b><span>{{ card.options[i] }}</span>
+                <b>{{ String.fromCharCode(65 + slot) }}</b><span v-html="inlineMarkdown(card.options[i])" />
                 <Check v-if="feedback && card.correct === i" :size="16" />
               </button>
             </div>

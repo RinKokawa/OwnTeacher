@@ -326,6 +326,22 @@ article h1 {
 .prose blockquote p {
   margin: 0;
 }
+.math-display {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 0.7em 0;
+  padding: 0.4em 0;
+}
+.math-display .katex-display {
+  margin: 0;
+  width: max-content;
+  min-width: 100%;
+}
+.math-inline .katex { font-size: 1.1em; }
+.math-example { color: #436653; }
+.math-fallback { overflow-wrap: anywhere; }
+.pick-list code, .prompt code, .assess h1 code,
 .prose code,
 .prose pre,
 .lab-dialog pre {

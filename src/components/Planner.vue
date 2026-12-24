@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { inlineMarkdown } from '../render'
 import { computed, nextTick, ref, watch } from 'vue'
 import {
   ArrowLeft,
@@ -88,8 +89,8 @@ function submit() {
             <li v-for="(unit, i) in w.plan.units" :key="i">
               <span class="day">第 {{ unit.day }} 天</span>
               <div>
-                <strong>{{ unit.title }}</strong>
-                <p>{{ unit.objective }}</p>
+                <strong v-html="inlineMarkdown(unit.title)" />
+                <p v-html="inlineMarkdown(unit.objective)" />
               </div>
               <small>{{ unit.minutes }} 分钟</small>
             </li>
@@ -165,7 +166,7 @@ function submit() {
           <i v-for="n in questionCount" :key="n" :class="{ done: n <= w.questionIndex + 1 }" />
         </div>
         <div class="reveal" :key="w.questionIndex">
-          <h1 aria-live="polite">{{ w.activeQuestion.question }}</h1>
+          <h1 aria-live="polite" v-html="inlineMarkdown(w.activeQuestion.question)" />
           <template v-if="w.activeQuestion.options"
             ><p class="lead">单选 · 选择最合适的答案</p>
             <div class="pick-list">
@@ -177,7 +178,7 @@ function submit() {
                 :disabled="w.planning"
                 @click="answerText = opt"
               >
-                <b>{{ String.fromCharCode(65 + i) }}</b><span>{{ opt }}</span>
+                <b>{{ String.fromCharCode(65 + i) }}</b><span v-html="inlineMarkdown(opt)" />
               </button>
             </div></template
           ><template v-else>
