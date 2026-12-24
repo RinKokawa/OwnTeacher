@@ -192,7 +192,7 @@ onUnmounted(() => window.removeEventListener('keydown', shortcuts))
       </template>
     </TitleBar>
     <div v-if="w.screen === 'loading'" class="loading">{{ w.fatal || '正在打开 OwnTeacher…' }}</div>
-    <main v-else-if="w.screen !== 'study'" class="wizard" :key="w.screen" :inert="!!modal">
+    <main v-else-if="w.screen !== 'study'" class="wizard" :class="{ 'plan-page': w.screen === 'plan' }" :key="w.screen" :inert="!!modal">
       <Setup v-if="w.screen === 'setup'" :w="w" />
       <Planner v-else :w="w" @settings="show('settings')" />
       <button

@@ -37,6 +37,7 @@ export const ask = (
     id: string
     task: Task
     context?: string
+    revision?: string
     unit?: number
     responses?: Response[]
   } & Partial<Goal>,

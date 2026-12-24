@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Clock3,
   CalendarDays,
+  ContactRound,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -35,6 +36,7 @@ const order = computed(
 const feedback = computed(() => phase.value === 'feedback')
 const isLast = computed(() => learn.value && learn.value.cursor === learn.value.cards.length - 1)
 const agenda = ref(false)
+const profileOpen = ref(false)
 const explanation = ref<HTMLElement>()
 const rest = ref(false)
 const nextLabel = computed(() => {
@@ -63,9 +65,11 @@ onUnmounted(() => {
 })
 watch([() => w.unitKey, () => w.overview], () => {
   rest.value = false
+  profileOpen.value = false
   agenda.value = false
 })
 watch(viewKey, () => {
+  profileOpen.value = false
   agenda.value = false
   emit('top')
 })
@@ -103,11 +107,20 @@ function today() {
 </script>
 <template>
   <section class="learning">
-    <button class="day-bar" :aria-expanded="agenda" @click="agenda = !agenda">
-      <CalendarDays :size="15" />今日学习 <span>{{ w.daily.due.length }} 待复习</span><i />
-      <span>已学 {{ w.daily.learned }} / {{ Math.max(w.daily.quota, w.daily.learned) }} 段</span>
-      <ChevronDown :class="{ flipped: agenda }" :size="14" />
-    </button>
+    <div class="study-overview">
+      <button class="day-bar" :aria-expanded="agenda" @click="profileOpen = false; agenda = !agenda">
+        <CalendarDays :size="15" />今日学习
+        <span>{{ w.daily.learned }} / {{ Math.max(w.daily.quota, w.daily.learned) }} 段</span>
+        <ChevronDown :class="{ flipped: agenda }" :size="14" />
+      </button>
+      <button v-if="w.daily.due.length && !w.review && !feedback && phase !== 'quiz'" class="review-link" @click="today">
+        <RotateCcw :size="13" />复习 {{ w.daily.due.length }} 题
+      </button>
+      <button v-if="phase !== 'quiz'" class="profile-link" :aria-expanded="profileOpen"
+        @click="agenda = false; profileOpen = !profileOpen">
+        <ContactRound :size="15" />学习档案<ChevronDown :class="{ flipped: profileOpen }" :size="14" />
+      </button>
+    </div>
     <section v-if="agenda" class="agenda reveal">
       <strong>{{ w.daily.due.length ? '先复习，再学新内容' : '今日安排' }}</strong>
       <p v-if="w.daily.weak.length">
@@ -141,12 +154,7 @@ function today() {
         {{ w.daily.due.length ? '开始复习' : '继续学习' }}<ArrowRight :size="14" />
       </button>
     </section>
-    <div v-else-if="w.daily.due.length && !w.review && !feedback" class="due-call">
-      <button @click="today">
-        <RotateCcw :size="14" />有 {{ w.daily.due.length }} 道题可以复习了 <ArrowRight :size="13" />
-      </button>
-    </div>
-    <LearnerProfile v-if="phase !== 'quiz'" :key="c.id" :course="c" :w="w" />
+    <LearnerProfile v-if="phase !== 'quiz'" :key="c.id" :course="c" :w="w" :open="profileOpen" />
     <section class="reveal" :key="viewKey">
       <template v-if="phase === 'guide'">
         <div class="eyebrow">

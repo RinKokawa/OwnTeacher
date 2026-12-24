@@ -321,13 +321,22 @@ export function useWorkspace() {
       questionIndex.value++
       return
     }
-    if (!completed(responses.value)) return
+    await generatePlan()
+  }
+  async function generatePlan(request = '') {
+    if (!completed(responses.value) || planning.value || starting.value || !connected.value) return
+    const revision = screen.value === 'plan' ? JSON.stringify({
+      request: request.trim() || '重新规划，尝试另一种合理的教学安排',
+      previous: plan.value.units.map(({ day, minutes, title }) => ({ day, minutes, title })),
+    }) : undefined
+    planError.value = ''
     planning.value = true
     try {
       const raw = await api.ask({
         ...selection.value,
         id: draftId.value,
         task: 'plan',
+        revision,
         context: learnerContext(draftProfile.value),
         goal: draft.value.goal.trim(),
         responses: responses.value.map((r) => ({
@@ -346,7 +355,7 @@ export function useWorkspace() {
   }
   async function start() {
     if (
-      starting.value ||
+      starting.value || planning.value ||
       screen.value !== 'plan' ||
       !plan.value.units.length ||
       !completed(responses.value)
@@ -494,6 +503,7 @@ export function useWorkspace() {
     plan,
     draftId,
     planError,
+    generatePlan,
     planning,
     starting,
     notice,

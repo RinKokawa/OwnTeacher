@@ -59,6 +59,12 @@ test('the assessed starting point and per-lesson schedule survive course creatio
   assert.equal(b.units[0].body, '')
   assert.equal('responses' in a, false)
 })
+test('structured diagnoses remain compatible with saved course text', () => {
+  const level = { strengths: '辨别光线', gaps: '透视', strategy: '先练构图' }
+  const parsed = parsePlan(JSON.stringify({ ...raw, level }))
+  assert.equal(createCourse('a', parsed, g).level, '已有基础：辨别光线\n需要加强：透视\n教学策略：先练构图')
+  assert.throws(() => parsePlan(JSON.stringify({ ...raw, level: { ...level, gaps: '' } })))
+})
 test('invalid plans cannot silently turn into default lessons', () => {
   for (const data of [
     {},

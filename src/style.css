@@ -601,10 +601,31 @@ small {
 .working button:hover {
   background: var(--soft);
 }
-.planner.plan {
-  width: min(100%, 625px);
-  padding-top: 10px;
+.wizard.plan-page {
+  padding: 0;
+  overflow: hidden;
+  min-height: 0;
 }
+.planner.plan {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+}
+.plan-scroll {
+  overflow-y: auto;
+  scrollbar-gutter: stable both-edges;
+}
+.plan-content, .start-course {
+  width: min(100% - 64px, 760px);
+  margin: auto;
+}
+.plan-content { padding: 34px 0 28px; }
+.insight p { display: flex; gap: 16px; }
+.insight p b { flex: none; font-weight: 500; color: #424940; }
+.insight > strong { display: block; margin-bottom: 12px; }
 .route-heading {
   text-align: center;
 }
@@ -653,8 +674,29 @@ small {
   display: flex;
   align-items: baseline;
   gap: 16px;
-  padding: 18px 5px;
-  border-bottom: 1px solid var(--rule);
+  padding: 18px 5px 18px 30px;
+  position: relative;
+}
+.timetable li::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 24px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid #a8aaa4;
+  background: white;
+}
+.timetable li:first-child::before { background: #242522; border-color: #242522; }
+.timetable li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 38px;
+  bottom: -20px;
+  width: 1px;
+  background: var(--rule);
 }
 .timetable li div {
   flex: 1;
@@ -676,17 +718,23 @@ small {
   font-size: 13px;
   color: #858682;
 }
+.plan-footer { border-top: 1px solid var(--rule); background: white; }
 .start-course {
-  position: sticky;
-  bottom: -24px;
-  background: linear-gradient(transparent, #fff 24px);
-  padding: 25px 0 22px;
+  padding: 16px 0;
   display: flex;
+  gap: 12px;
+  align-items: center;
 }
-.start-course button {
-  width: 100%;
-  height: 45px;
-}
+.start-course .previous { margin-right: auto; }
+.start-course .primary { min-width: 148px; }
+.start-course button { height: 44px; }
+.plan-editor { margin: auto; border: 0; color: inherit; }
+.plan-editor::backdrop { background: #24252340; }
+.plan-editor h2 { font-size: 19px; }
+.plan-editor .presets { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0; }
+.presets button { font-size: 13px; border-radius: 18px; background: var(--soft); padding: 7px 12px; }
+.presets button:hover { background: #e9ebe6; }
+.plan-editor .row { justify-content: flex-end; gap: 12px; margin-top: 22px; }
 @media (max-width: 1040px) {
   .stepper {
     gap: 9px;

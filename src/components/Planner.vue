@@ -7,6 +7,7 @@ import {
   Clock3,
   LoaderCircle,
   Play,
+  SlidersHorizontal,
   Settings2,
   Square,
   BookOpen,
@@ -23,6 +24,25 @@ const input = ref<HTMLTextAreaElement>()
 const questionCount = computed(() => w.questionList.length)
 const last = computed(() => w.questionIndex === questionCount.value - 1)
 const total = computed(() => w.plan.units.reduce((sum, u) => sum + u.minutes, 0))
+const scrollArea = ref<HTMLElement>()
+const editor = ref<HTMLDialogElement>()
+const note = ref('')
+const revised = ref(false)
+const presets = ['降低难度', '提高难度', '增加练习', '缩短周期', '放慢节奏', '偏重实战']
+const diagnosis = computed(() => w.plan.level.split('\n').map(line => {
+  const match = line.match(/^(已有基础|需要加强|教学策略)：(.+)$/)
+  return match ? { label: match[1], body: match[2] } : { label: '', body: line }
+}))
+async function revise() {
+  if (w.planning || !w.connected) return
+  await w.generatePlan(note.value)
+  if (!w.planError) {
+    editor.value?.close()
+    note.value = ''
+    scrollArea.value?.scrollTo(0, 0)
+    revised.value = true
+  }
+}
 const answerText = computed({
   get: () => w.activeQuestion?.answer ?? '',
   set: (value: string) => {
@@ -47,34 +67,70 @@ function submit() {
 <template>
   <section class="planner" :class="w.screen">
     <template v-if="w.screen === 'plan'">
-      <div class="route-heading">
-        <span>你的课程计划</span>
-        <h1>{{ w.plan.title }}</h1>
-        <div class="summary">
-          <span><BookOpen :size="15" />{{ w.plan.units.length }} 节课</span
-          ><span><CalendarDays :size="15" />{{ w.plan.units.at(-1)?.day }} 天</span
-          ><span><Clock3 :size="15" />约 {{ total }} 分钟</span>
+      <div class="plan-scroll" ref="scrollArea" tabindex="0" aria-label="课程计划详情">
+        <div class="plan-content">
+          <div class="route-heading">
+            <span role="status">{{ revised ? '课程计划已更新' : '你的课程计划' }}</span>
+            <h1>{{ w.plan.title }}</h1>
+            <div class="summary">
+              <span><BookOpen :size="15" />{{ w.plan.units.length }} 节课</span
+              ><span><CalendarDays :size="15" />{{ w.plan.units.at(-1)?.day }} 天</span
+              ><span><Clock3 :size="15" />约 {{ total }} 分钟</span>
+            </div>
+          </div>
+          <div class="insight">
+            <strong>你的学习起点</strong>
+            <p v-for="(line, i) in diagnosis" :key="i">
+              <b v-if="line.label">{{ line.label }}</b><span>{{ line.body }}</span>
+            </p>
+          </div>
+          <ol class="timetable">
+            <li v-for="(unit, i) in w.plan.units" :key="i">
+              <span class="day">第 {{ unit.day }} 天</span>
+              <div>
+                <strong>{{ unit.title }}</strong>
+                <p>{{ unit.objective }}</p>
+              </div>
+              <small>{{ unit.minutes }} 分钟</small>
+            </li>
+          </ol>
         </div>
       </div>
-      <div class="insight">
-        <strong>你的学习起点</strong>
-        <p>{{ w.plan.level }}</p>
-      </div>
-      <ol class="timetable">
-        <li v-for="(unit, i) in w.plan.units" :key="i">
-          <span class="day">第 {{ unit.day }} 天</span>
-          <div>
-            <strong>{{ unit.title }}</strong>
-            <p>{{ unit.objective }}</p>
+      <footer class="plan-footer">
+        <div class="start-course">
+          <button class="previous" :disabled="w.starting" @click="w.screen = 'assess'">
+            <ArrowLeft :size="15" />返回修改小测
+          </button>
+          <button class="outline" :disabled="w.starting" @click="editor?.showModal()">
+            <SlidersHorizontal :size="15" />调整计划
+          </button>
+          <button class="primary" :disabled="w.starting || w.planning" @click="w.start">
+            <Play :size="15" fill="currentColor" />开始学习
+          </button>
+        </div>
+      </footer>
+      <dialog ref="editor" class="dialog plan-editor" aria-label="调整课程计划"
+        @cancel="w.planning && $event.preventDefault()" @close="w.planError = ''">
+        <form @submit.prevent="revise">
+          <h2>希望怎样调整课程？</h2>
+          <div class="presets">
+            <button v-for="item in presets" :key="item" type="button" :disabled="w.planning || note.includes(item) || note.length > 590"
+              @click="note = note.trim() ? note.trim() + '，' + item : item">{{ item }}</button>
           </div>
-          <small>{{ unit.minutes }} 分钟</small>
-        </li>
-      </ol>
-      <div class="start-course">
-        <button class="primary" :disabled="w.starting" @click="w.start">
-          <Play :size="15" fill="currentColor" />开始学习
-        </button>
-      </div>
+          <textarea v-model="note" maxlength="600" autofocus :disabled="w.planning" aria-label="调整要求"
+            placeholder="例如：我已学过五十音，请从职场对话开始，每天安排 20 分钟。" />
+          <p class="helper">沿用访谈和小测回答。留空可重新规划，生成成功后替换当前计划。</p>
+          <p v-if="w.planError" class="error" role="alert">原计划已保留。{{ w.planError }}</p>
+          <div class="row" v-if="w.planning">
+            <LoaderCircle class="spin" :size="16" />正在调整计划…
+            <button type="button" class="outline" @click="cancel(w.draftId)">停止</button>
+          </div>
+          <div class="row" v-else>
+            <button type="button" class="outline" @click="editor?.close()">取消</button>
+            <button class="primary" :disabled="!w.connected">重新生成计划</button>
+          </div>
+        </form>
+      </dialog>
     </template>
     <form v-else @submit.prevent="submit">
       <template v-if="w.screen === 'goal'">

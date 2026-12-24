@@ -250,7 +250,13 @@ export function parsePlan(raw: string): Outline {
       body: '',
     }
   })
-  return { title: text(p.title, 100, err), level: text(p.level, 600, err), units }
+  // Keep the stored course compatible with existing string-based diagnoses.
+  const level = typeof p.level === 'string' ? text(p.level, 600, err) : [
+    '已有基础：' + text(p.level?.strengths, 180, err),
+    '需要加强：' + text(p.level?.gaps, 180, err),
+    '教学策略：' + text(p.level?.strategy, 180, err),
+  ].join('\n')
+  return { title: text(p.title, 100, err), level, units }
 }
 
 export function parseAnswer(raw: string, lab: boolean): Pick<Message, 'text' | 'html'> {

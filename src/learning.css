@@ -155,39 +155,31 @@
   align-items: center;
   gap: 8px;
 }
-.day-bar {
-  font-size: 12.5px;
-  color: #474943;
-  border: 1px solid var(--rule);
-  width: 100%;
-  height: 40px;
-  padding: 0 12px;
-  margin-bottom: 28px;
-  justify-content: start;
-  border-radius: 9px;
-  font-weight: 550;
+.study-overview {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding-bottom: 12px;
+  margin-bottom: 26px;
+  border-bottom: 1px solid var(--rule);
 }
-.day-bar span:first-of-type {
-  margin-left: auto;
+.study-overview button {
+  padding: 6px 4px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #51554e;
+  gap: 6px;
 }
-.day-bar span {
-  font-weight: 400;
-  color: #676962;
-}
-.day-bar i {
-  width: 2px;
-  height: 2px;
-  border-radius: 100%;
-  background: #888;
-}
-.day-bar .lucide-chevron-down {
-  transition: transform 0.25s;
-}
+.study-overview button:hover, .study-overview button[aria-expanded=true] { background: var(--soft); }
+.day-bar span { color: #777b73; font-size: 12px; }
+.study-overview .profile-link { margin-left: auto; }
+.study-overview .review-link { color: #80511c; background: #fcf4e9; padding-inline: 9px; }
+.study-overview .lucide-chevron-down { transition: transform 0.25s; }
 .flipped {
   transform: rotate(180deg);
 }
-.agenda,
-.due-call {
+.agenda {
   background: var(--soft);
   padding: 15px 18px;
   border-radius: 10px;
@@ -203,9 +195,6 @@
   margin-top: 10px;
   height: 32px;
   font-size: 12.5px;
-}
-.due-call {
-  padding: 9px 12px;
 }
 .guide {
   margin: 18px 0 6px;
@@ -646,10 +635,7 @@
   .viewer article {
     padding-inline: 22px;
   }
-  .day-bar {
-    font-size: 12px;
-    gap: 6px;
-  }
+  .study-overview { gap: 4px; }
   .learning h1 {
     font-size: 22px;
   }
