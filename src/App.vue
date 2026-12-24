@@ -32,6 +32,7 @@ const modal = ref(''),
   filter = ref(''),
   side = ref<'chat' | 'notes'>('chat')
 const headings: Record<string, string> = {
+  review: '今日复习提醒',
   remove: '删除课程？',
   trash: '回收站',
   settings: '助教设置',
@@ -60,8 +61,22 @@ const results = computed(() =>
 const target = ref<Lesson>()
 const actionPosition = ref({ left: '0px', top: '0px' })
 const moveError = ref('')
+const reviewDay = computed(() => new Date(w.now).toDateString())
+const reminderKey = () => 'ot.reviewReminder.' + w.root
+watch(
+  () => [w.screen, w.overview, w.review, w.daily.due.length, reviewDay.value, modal.value],
+  () => {
+    if (w.screen !== 'study' || !w.overview || w.review || !w.daily.due.length) {
+      if (modal.value === 'review') modal.value = ''
+      return
+    }
+    if (!modal.value && localStorage.getItem(reminderKey()) !== reviewDay.value) show('review')
+  },
+)
 function dismiss() {
-  if (!w.moving) modal.value = ''
+  if (w.moving) return
+  if (modal.value === 'review') localStorage.setItem(reminderKey(), reviewDay.value)
+  modal.value = ''
 }
 function show(name: string, item?: Lesson, source?: MouseEvent) {
   if (w.moving) return
@@ -82,7 +97,7 @@ function show(name: string, item?: Lesson, source?: MouseEvent) {
   nextTick(() =>
     document
       .querySelector<HTMLElement>(
-        '.dialog input, .course-actions button, .cancel-delete, .restore-course',
+        '.start-review, .dialog input, .course-actions button, .cancel-delete, .restore-course',
       )
       ?.focus(),
   )
@@ -215,14 +230,29 @@ onUnmounted(() => window.removeEventListener('keydown', shortcuts))
       </div>
     </div>
     <div v-else-if="modal" class="overlay" @click.self="dismiss">
-      <section class="dialog" role="dialog" aria-modal="true">
+      <section class="dialog" role="dialog" aria-modal="true" :aria-label="headings[modal]">
         <div class="dialog-head">
           <h2>{{ headings[modal] }}</h2>
           <button class="icon" title="关闭对话框" :disabled="w.moving" @click="dismiss">
             <X :size="18" />
           </button>
         </div>
-        <template v-if="modal === 'settings'">
+        <template v-if="modal === 'review'">
+          <div class="review-reminder">
+            <img src="/reading.svg" alt="" width="112" />
+            <div>
+              <strong aria-live="polite">有 {{ w.daily.due.length }} 道题待复习</strong>
+              <p>先巩固学过的内容，再接着上次的进度学。</p>
+            </div>
+          </div>
+          <div class="delete-actions">
+            <button class="outline" @click="dismiss">今天不再提醒</button>
+            <button class="primary start-review" @click="dismiss(); w.continueToday()">
+              <RotateCcw :size="16" />开始复习
+            </button>
+          </div>
+        </template>
+        <template v-else-if="modal === 'settings'">
           <Setup :w="w" settings @done="modal = ''" />
           <p class="helper">
             课堂会话独立保存，agy

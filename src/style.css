@@ -718,6 +718,23 @@ small {
   justify-content: space-between;
   margin-bottom: 19px;
 }
+.review-reminder {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 18px;
+  border-radius: 14px;
+  background: #f6f7f3;
+}
+.review-reminder strong {
+  font-size: 21px;
+}
+.review-reminder p {
+  margin: 6px 0 0;
+  color: #686a63;
+  font-size: 14px;
+  line-height: 1.6;
+}
 .dialog-head h2 {
   font-size: 18px;
   font-weight: 620;
