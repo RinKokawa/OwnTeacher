@@ -1,0 +1,110 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { diagnostic, parseQuestions, parseCards, completed } from '../src/model.ts'
+import { schedule, nextTopic, record } from '../src/schedule.ts'
+import { resources, autoPlatform, searchShortcuts } from '../src/resources.ts'
+const questions = Array.from({ length: 6 }, (_, i) =>
+  i === 4
+    ? { question: '解释' }
+    : { question: '判断' + i, options: ['甲', '乙', '丙'], correct: 1, probe: '追问' + i },
+)
+const fixture = (i) => ({
+  title: '主题' + i,
+  body: '例子' + i,
+  question: '应用' + i,
+  options: ['甲', '乙', '丙'],
+  correct: 1,
+  explanation: '原因',
+})
+const pack = () => parseCards(JSON.stringify({ cards: [fixture(1), fixture(2), fixture(3)] }))
+test('add and retract only relevant probes, changing previous answers keeps unrelated work', () => {
+  const list = parseQuestions(JSON.stringify({ questions }))
+  list.forEach((q) => (q.answer = q.expected || '理解'))
+  assert.equal(diagnostic(list).length, 6)
+  list[0].answer = null
+  list[2].answer = '丙'
+  const expanded = diagnostic(list)
+  assert.deepEqual(
+    expanded.slice(6).map((q) => q.question),
+    ['追问0', '追问2'],
+  )
+  assert.equal(completed(expanded), false)
+  expanded[7].answer = '已填'
+  expanded[0].answer = '乙'
+  const revised = diagnostic(expanded)
+  assert.equal(revised.length, 7)
+  assert.equal(revised.at(-1).answer, '已填')
+  assert.equal(completed(revised), true)
+  revised.forEach((q) => (q.answer = null))
+  assert.equal(diagnostic(revised).length, 9)
+})
+test('do not accept a quiz with no explanation, duplicate options, invalid key or very long body', () => {
+  for (const diff of [
+    { explanation: '' },
+    { correct: 3 },
+    { correct: -1 },
+    { correct: 1.2 },
+    { options: ['甲', '乙', '乙'] },
+    { body: '长'.repeat(421) },
+  ]) {
+    assert.throws(() =>
+      parseCards(JSON.stringify({ cards: [{ ...fixture(1), ...diff }, fixture(2)] })),
+    )
+  }
+  assert.throws(() =>
+    parseQuestions(JSON.stringify({ questions: questions.filter((q) => q.options) })),
+  )
+})
+test('a miss resets the interval and an early retry starts a new streak', () => {
+  const card = fixture(1)
+  const now = Date.now(),
+    day = 86400000
+  card.memory = record(card, 1, now)
+  assert.equal(card.memory.due, now + day)
+  card.memory = record(card, 1, now + day)
+  assert.equal(card.memory.due, now + 4 * day)
+  card.memory = record(card, 2, now + 4 * day)
+  assert.equal(card.memory.due, now + 4 * day + 600000)
+  card.memory = record(card, 1, card.memory.due)
+  assert.equal(card.memory.due, now + 5 * day + 600000)
+  assert.equal(card.memory.attempts, 4)
+  assert.equal(card.memory.first, now)
+  assert.equal(card.memory.errors, 1)
+})
+test('review backlog covers all courses, starts with trouble spots and reduces new work', () => {
+  const make = (id) => ({
+    id,
+    current: 0,
+    progress: [],
+    units: [{ learning: pack() }, { title: '新节' }],
+  })
+  const a = make('a'),
+    b = make('b'),
+    now = Date.now()
+  const first = a.units[0].learning.cards[0]
+  first.memory = record(first, 1, now - 86400000)
+  for (const c of b.units[0].learning.cards.slice(0, 2)) c.memory = record(c, 0, now - 600000)
+  assert.equal(schedule([a, b], now - 1).due.length, 0)
+  const s = schedule(JSON.parse(JSON.stringify([a, b])), now)
+  assert.equal(s.due.length, 3)
+  assert.equal(s.due[0].item.id, 'b')
+  assert.equal(s.quota, 1)
+  assert.equal(nextTopic([a, b], b).item, b)
+  b.progress = [0]
+  assert.equal(nextTopic([a, b], b).unit, 1)
+})
+test('video choice, safe search terms, reference guide and independent platform override', () => {
+  assert.equal(autoPlatform('Asia/Shanghai', 'en'), 'bili')
+  assert.equal(autoPlatform('Europe/Berlin', 'zh-CN'), 'youtube')
+  const unit = { title: '助词', keyword: 'は & が' }
+  for (const platform of ['bili', 'youtube']) {
+    const links = resources('初学日语', unit, platform)
+    assert.ok(links[0].url.includes(platform === 'bili' ? 'bilibili' : 'youtube'))
+    assert.ok(links.some((l) => l.url.startsWith('https://wordrabbit.jp/grammar/')))
+    assert.ok(links.every((link) => !link.kind.includes('搜索')))
+    const shortcuts = searchShortcuts('初学日语', unit, platform)
+    assert.equal(shortcuts.length, 2)
+    assert.equal([...new URL(shortcuts[0].url).searchParams.values()][0], unit.keyword)
+  }
+  assert.ok(resources('课程', { title: '个人信息与隐私' }, 'bili')[0].url.includes('/video/'))
+})

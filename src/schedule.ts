@@ -1,0 +1,73 @@
+import type { Card, Lesson, Memory } from './model'
+const DAY = 86400000
+const days = [1, 3, 7, 14, 30, 60]
+export function record(card: Card, choice: number, now = Date.now()): Memory {
+  if (!Number.isInteger(choice) || !card.options[choice]) throw new Error('选项无效')
+  const old = card.memory
+  const ok = choice === card.correct
+  const streak = ok ? (old?.streak ?? 0) + 1 : 0
+  const delay = ok ? days[Math.min(streak - 1, days.length - 1)] * DAY : 600000
+  return {
+    choice,
+    first: old?.first ?? now,
+    last: now,
+    attempts: (old?.attempts ?? 0) + 1,
+    errors: (old?.errors ?? 0) + (ok ? 0 : 1),
+    streak,
+    due: now + delay,
+  }
+}
+export type Review = { item: Lesson; unit: number; offset: number; card: Card; memory: Memory }
+export function schedule(lessons: Lesson[], now: number) {
+  const all: Review[] = []
+  const start = new Date(now).setHours(0, 0, 0, 0)
+  let learned = 0
+  for (const item of lessons)
+    item.units.forEach((unit, index) => {
+      unit.learning?.cards.forEach((card, offset) => {
+        if (card.memory) {
+          if (card.memory.first >= start && card.memory.first <= now) learned++
+          all.push({ item, unit: index, offset, card, memory: card.memory })
+        }
+      })
+    })
+  const due = all
+    .filter((x) => x.memory.due <= now)
+    .sort(
+      (a, b) =>
+        a.memory.streak - b.memory.streak ||
+        a.memory.due - b.memory.due ||
+        b.memory.errors - a.memory.errors,
+    )
+  const upcoming = all.filter((x) => x.memory.due > now).sort((a, b) => a.memory.due - b.memory.due)
+  const recent = all
+    .filter((x) => x.memory.last >= now - 7 * DAY)
+    .sort((a, b) => b.memory.last - a.memory.last)
+    .slice(0, 8)
+  const weak = recent.filter((x) => !x.memory.streak)
+  const quota = due.length >= 6 || weak.length >= 2 ? 1 : weak.length || due.length >= 3 ? 2 : 3
+  return { due, upcoming, weak, learned, quota, remaining: Math.max(0, quota - learned) }
+}
+export function nextTopic(lessons: Lesson[], active?: Lesson) {
+  for (const item of [active, ...lessons]) {
+    if (!item) continue
+    const unit = item.progress.includes(item.current)
+      ? item.units.findIndex((_, i) => !item.progress.includes(i))
+      : item.current
+    if (unit >= 0) {
+      const part = item.units[unit]
+      const learn = part.learning
+      const offset = learn?.phase === 'feedback' ? learn.cursor + 1 : (learn?.cursor ?? 0)
+      return { item, unit, title: learn?.cards[offset]?.title ?? part.title }
+    }
+  }
+}
+export function dateLabel(value: number) {
+  return new Date(value).toLocaleString('zh-CN', {
+    month: 'numeric',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })
+}

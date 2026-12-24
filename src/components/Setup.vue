@@ -1,0 +1,172 @@
+<script setup lang="ts">
+import { ref, watch, computed, nextTick } from 'vue'
+import {
+  ArrowRight,
+  Check,
+  Box,
+  ChevronDown,
+  Search,
+  LoaderCircle,
+  RefreshCw,
+  PenLine,
+} from 'lucide-vue-next'
+import { desktop, modelList } from '../api'
+import { engines, engineNames, type Engine } from '../model'
+import type { Workspace } from '../workspace'
+import ProviderIcon from './ProviderIcon.vue'
+const props = defineProps<{ w: Workspace; settings?: boolean }>()
+const emit = defineEmits<{ done: [] }>()
+const selected = ref(props.w.selection.provider)
+const picks = ref<Record<Engine, string>>({
+  qwen: '',
+  agy: '',
+  pi: '',
+  codex: '',
+  claude: '',
+  [props.w.selection.provider]: props.w.selection.model,
+})
+const models = ref<string[]>([]),
+  open = ref(false),
+  loading = ref(false),
+  problem = ref('')
+const filter = ref(''),
+  search = ref<HTMLInputElement>()
+const choices = computed(() =>
+  models.value.filter((m) => m.toLowerCase().includes(filter.value.trim().toLowerCase())),
+)
+const custom = computed(
+  () =>
+    filter.value.trim() &&
+    !choices.value.includes(filter.value.trim()) &&
+    /^[^-\s]\S*$/.test(filter.value.trim()),
+)
+let serial = 0
+async function refresh() {
+  const seq = ++serial
+  models.value = []
+  loading.value = true
+  problem.value = ''
+  try {
+    const data = await modelList(selected.value)
+    if (serial === seq) models.value = [...new Set(data)]
+  } catch (e) {
+    if (serial === seq) problem.value = String(e)
+  } finally {
+    if (serial === seq) loading.value = false
+  }
+}
+watch(selected, refresh, { immediate: true })
+function pick(name: string) {
+  picks.value[selected.value] = name
+  open.value = false
+}
+function menu() {
+  filter.value = ''
+  open.value = !open.value
+  if (open.value)
+    nextTick(() => {
+      search.value?.focus()
+      search.value?.scrollIntoView({ block: 'nearest' })
+    })
+}
+function confirm() {
+  props.w.choose({ provider: selected.value, model: picks.value[selected.value] })
+  emit('done')
+}
+</script>
+<template>
+  <div class="setup" :class="{ compact: settings }" @keydown.esc.stop="open = false">
+    <template v-if="!settings">
+      <img class="illustration" src="/reading.svg" alt="" />
+      <h1>选择你的 AI 助教</h1>
+      <p class="lead">选择本机的 Harness 和模型，之后可以在设置中更改。</p>
+    </template>
+    <div class="labels">
+      <strong>Harness</strong
+      ><small>{{
+        !desktop
+          ? '浏览器预览'
+          : w.available.length
+            ? '已检测到 ' + w.available.length + ' 个本地工具'
+            : '未检测到本地工具'
+      }}</small>
+    </div>
+    <div class="providers">
+      <button
+        v-for="name in engines.slice(0, 3)"
+        :key="name"
+        :class="{ chosen: selected === name }"
+        :aria-pressed="selected === name"
+        :disabled="desktop && !w.available.includes(name)"
+        @click="selected = name"
+        :title="
+          desktop && !w.available.includes(name) ? '请先安装 CLI 并重启应用' : engineNames[name]
+        "
+      >
+        <ProviderIcon :name="name" /><span>{{ engineNames[name] }}</span
+        ><i v-if="selected === name"><Check :size="11" :stroke-width="3" /></i>
+      </button>
+    </div>
+    <label class="more-tools" :class="{ chosen: engines.slice(3).includes(selected) }">
+      <ProviderIcon v-if="engines.slice(3).includes(selected)" :name="selected" />
+      <select
+        aria-label="更多 Harness"
+        :value="engines.slice(3).includes(selected) ? selected : ''"
+        @change="selected = ($event.target as HTMLSelectElement).value as Engine"
+      >
+        <option disabled value="">更多 Harness</option>
+        <option
+          v-for="name in engines.slice(3)"
+          :key="name"
+          :value="name"
+          :disabled="desktop && !w.available.includes(name)"
+        >
+          {{ engineNames[name] }}{{ desktop && !w.available.includes(name) ? ' · 未安装' : '' }}
+        </option></select
+      ><ChevronDown :size="15" />
+    </label>
+    <div class="labels"><strong>模型</strong></div>
+    <div class="model-select">
+      <button class="model-row" @click="menu" aria-haspopup="listbox" :aria-expanded="open">
+        <Box :size="18" /><span>{{ picks[selected] || engineNames[selected] + ' 默认模型' }}</span>
+        <LoaderCircle v-if="loading" class="spin" :size="15" /><ChevronDown :size="16" />
+      </button>
+      <div v-if="open" class="catch-click" @click="open = false"></div>
+      <div v-if="open" class="model-menu" role="listbox">
+        <label class="searchbox"
+          ><Search :size="16" /><input
+            ref="search"
+            v-model="filter"
+            maxlength="100"
+            placeholder="搜索或输入模型 ID"
+            @keydown.enter="pick(choices[0] ?? (custom ? filter.trim() : ''))" /><button
+            title="刷新模型"
+            @click="refresh"
+          >
+            <RefreshCw :size="15" /></button
+        ></label>
+        <div class="options">
+          <button v-if="!filter" @click="pick('')">
+            {{ engineNames[selected] }} 默认模型 <Check v-if="!picks[selected]" :size="15" />
+          </button>
+          <button v-for="model in choices" :key="model" @click="pick(model)">
+            <span>{{ model }}</span><Check v-if="picks[selected] === model" :size="15" />
+          </button>
+          <button v-if="custom" class="custom" @click="pick(filter.trim())">
+            <PenLine :size="14" />使用「{{ filter.trim() }}」
+          </button>
+          <small v-if="problem">{{ problem }}，可手动填写模型 ID。</small>
+          <small v-else-if="!models.length && !filter">{{
+            loading ? '正在读取…' : '可在上方输入自定义模型 ID'
+          }}</small>
+        </div>
+      </div>
+    </div>
+    <p v-if="!desktop || !w.available.length" class="muted helper">
+      生成小测和课程需要桌面版。请先安装并登录对应的 CLI，随后重启应用。
+    </p>
+    <button class="primary wide" @click="confirm">
+      {{ settings ? '保存设置' : '继续' }}<ArrowRight v-if="!settings" :size="17" />
+    </button>
+  </div>
+</template>

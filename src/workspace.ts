@@ -1,0 +1,499 @@
+import { computed, reactive, ref } from 'vue'
+import * as api from './api'
+import { schedule, nextTopic, record } from './schedule'
+import type { Review } from './schedule'
+import type { Platform } from './resources'
+import {
+  completed,
+  parseQuestions,
+  diagnostic,
+  parseCards,
+  createCourse,
+  migrate,
+  newGoal,
+  parseAnswer,
+  parsePlan,
+  engines,
+} from './model'
+import type { Lesson, Selection, Engine, Outline, StudyTask, Message, Response } from './model'
+
+export function useWorkspace() {
+  const lessons = ref<Lesson[]>([])
+  const activeId = ref('')
+  const overview = ref(false)
+  const review = ref<{
+    id: string
+    unit: number
+    offset: number
+    answered: boolean
+    rotation: number
+  } | null>(null)
+  const currentId = computed(() => review.value?.id ?? activeId.value)
+  const sorted = computed(() =>
+    lessons.value.filter((item) => !item.deletedAt).sort((a, b) => b.updated - a.updated),
+  )
+  const trash = computed(() =>
+    lessons.value.filter((item) => item.deletedAt).sort((a, b) => b.deletedAt! - a.deletedAt!),
+  )
+  const moving = ref(false)
+  const course = computed(() => sorted.value.find((x) => x.id === currentId.value))
+  const chapter = computed(() => review.value?.unit ?? course.value?.current ?? 0)
+  const unit = computed(() => course.value?.units[chapter.value])
+  const screen = ref<'loading' | 'setup' | 'goal' | 'assess' | 'plan' | 'study'>('loading')
+  const root = ref(''),
+    fatal = ref(''),
+    saveError = ref(''),
+    notice = ref('')
+  const available = ref<Engine[]>([])
+  const selection = ref<Selection>({ provider: 'pi', model: '' })
+  const connected = computed(
+    () => api.desktop && available.value.includes(selection.value.provider),
+  )
+  const pending = reactive<Record<string, StudyTask | undefined>>({})
+  const failures = reactive<Record<string, { task: StudyTask; text: string } | undefined>>({})
+  const notes = reactive<Record<string, string>>({})
+  const busy = ref(0)
+  const draft = ref(newGoal())
+  const plan = ref<Outline>({ title: '', level: '', units: [] })
+  const responses = ref<Response[]>([])
+  const questionIndex = ref(0)
+  const questionList = computed(() => diagnostic(responses.value))
+  const activeQuestion = computed(() => responses.value[questionIndex.value])
+  const draftId = ref(crypto.randomUUID())
+  const planError = ref(''),
+    planning = ref(false),
+    starting = ref(false)
+  const platform = ref<Platform>('auto')
+  const now = ref(Date.now())
+  const daily = computed(() => schedule(sorted.value, now.value))
+  const next = computed(() =>
+    nextTopic(
+      sorted.value,
+      sorted.value.find((s) => s.id === activeId.value),
+    ),
+  )
+  const reviewCard = computed(() =>
+    review.value ? unit.value?.learning?.cards[review.value.offset] : undefined,
+  )
+  function refreshClock() {
+    now.value = Date.now()
+  }
+  function setPlatform(value: Platform) {
+    platform.value = value
+    remember()
+  }
+  function showOverview() {
+    refreshClock()
+    overview.value = true
+  }
+  function continueToday() {
+    // Keep the answer order and any explanation open when returning from the overview.
+    if (review.value) overview.value = false
+    else resumeDay()
+  }
+  function openReview(entry: Review) {
+    overview.value = false
+    review.value = {
+      id: entry.item.id,
+      unit: entry.unit,
+      offset: entry.offset,
+      answered: false,
+      rotation: entry.memory.attempts % entry.card.options.length,
+    }
+  }
+  function resumeDay() {
+    overview.value = false
+    refreshClock()
+    const due = daily.value.due[0]
+    if (due) openReview(due)
+    else {
+      review.value = null
+      const step = next.value
+      if (step) select(step.item, step.unit)
+    }
+  }
+  function practice() {
+    const learn = unit.value?.learning
+    if (!learn || learn.phase !== 'read') return
+    learn.phase = 'quiz'
+    void commit(course.value!)
+  }
+  function respond(choice: number) {
+    const learn = unit.value?.learning
+    if (!learn) return
+    const current = review.value
+    if (current ? current.answered : learn.phase !== 'quiz') return
+    const card = learn.cards[current?.offset ?? learn.cursor]
+    refreshClock()
+    card.memory = record(card, choice, now.value)
+    if (current) current.answered = true
+    else learn.phase = 'feedback'
+    void commit(course.value!)
+  }
+  function advance() {
+    const item = course.value!
+    const learn = unit.value?.learning
+    if (!learn) return
+    if (review.value) {
+      if (!review.value.answered) return
+      // A due review can supersede a feedback page saved before closing.
+      if (learn.phase === 'feedback' && learn.cursor === review.value.offset) finishCard(item)
+      resumeDay()
+      return
+    }
+    if (learn.phase !== 'feedback') return
+    finishCard(item)
+    refreshClock()
+    if (daily.value.due.length) resumeDay()
+  }
+  function finishCard(item: Lesson) {
+    const learn = item.units[chapter.value].learning!
+    if (learn.cursor < learn.cards.length - 1) {
+      learn.cursor++
+      learn.phase = 'read'
+    } else {
+      learn.phase = 'done'
+      if (!item.progress.includes(chapter.value)) item.progress.push(chapter.value)
+    }
+    void commit(item)
+  }
+  let timer = 0
+  const prefKey = () => 'ot.v2.' + root.value
+  function remember() {
+    localStorage.setItem(
+      prefKey(),
+      JSON.stringify({ ...selection.value, current: activeId.value, platform: platform.value }),
+    )
+  }
+  function toast(text: string) {
+    clearTimeout(timer)
+    notice.value = text
+    timer = window.setTimeout(() => (notice.value = ''), 2600)
+  }
+  function choose(choice: Selection) {
+    selection.value = choice
+    remember()
+    if (screen.value === 'setup') {
+      screen.value = course.value ? 'study' : 'goal'
+      if (course.value) resumeDay()
+    }
+  }
+  async function init() {
+    try {
+      const state = await api.loadWorkspace()
+      root.value = state.root
+      available.value = state.engines.filter((x) => x.available).map((x) => x.name)
+      const saved = JSON.parse(localStorage.getItem(prefKey()) || 'null')
+      if (['auto', 'bili', 'youtube'].includes(saved?.platform)) platform.value = saved.platform
+      for (const l of state.lessons) {
+        const note = await api.readNote(l.id)
+        const item = migrate(l, note)
+        if (item) {
+          lessons.value.push(item)
+          notes[l.id] = note
+        }
+      }
+      activeId.value =
+        sorted.value.find((x) => x.id === saved?.current)?.id ?? sorted.value[0]?.id ?? ''
+      const known =
+        saved &&
+        engines.includes(saved.provider) &&
+        (!api.desktop || available.value.includes(saved.provider))
+      selection.value = known
+        ? { provider: saved.provider, model: saved.model }
+        : { provider: available.value[0] ?? 'pi', model: '' }
+      screen.value = course.value ? 'study' : !known ? 'setup' : 'goal'
+      if (screen.value === 'study') showOverview()
+    } catch (e) {
+      fatal.value = String(e)
+    }
+  }
+  const failed = new Map<string, () => Promise<void>>()
+  const queue = new Map<string, Promise<boolean>>()
+  async function persist(key: string, action: () => Promise<void>) {
+    busy.value++
+    const task = (queue.get(key) ?? Promise.resolve(true)).then(async () => {
+      try {
+        await action()
+        failed.delete(key)
+        if (!failed.size) saveError.value = ''
+        return true
+      } catch (e) {
+        failed.set(key, action)
+        saveError.value = '保存失败：' + String(e)
+        return false
+      } finally {
+        busy.value--
+      }
+    })
+    queue.set(key, task)
+    const ok = await task
+    if (queue.get(key) === task) queue.delete(key)
+    return ok
+  }
+  function retrySave() {
+    for (const [key, action] of failed) void persist(key, action)
+  }
+  function commit(item: Lesson) {
+    item.updated = Date.now()
+    const copy = JSON.parse(JSON.stringify(item)) as Lesson
+    return persist(item.id, () => api.saveLesson(copy))
+  }
+  function editNote(body: string) {
+    const id = currentId.value
+    notes[id] = body
+    return persist('note.' + id, () => api.writeNote(id, body))
+  }
+  async function collect(text: string) {
+    const previous = notes[currentId.value]?.trimEnd() || '# ' + course.value!.title
+    if (await editNote(previous + '\n\n' + text + '\n')) toast('已加入课程笔记')
+  }
+  function resetAssessment() {
+    draftId.value = crypto.randomUUID()
+    responses.value = []
+    questionIndex.value = 0
+    plan.value = { title: '', level: '', units: [] }
+    planError.value = ''
+  }
+  function newCourse() {
+    if (planning.value || starting.value) return
+    resetAssessment()
+    draft.value = newGoal()
+    screen.value = 'goal'
+  }
+  function changeGoal() {
+    if (planning.value || starting.value) return
+    resetAssessment()
+    screen.value = 'goal'
+  }
+  function previousQuestion() {
+    if (planning.value) return
+    planError.value = ''
+    if (questionIndex.value > 0) questionIndex.value--
+    else changeGoal()
+  }
+  async function beginAssessment() {
+    const goal = draft.value.goal.trim()
+    if (!goal || planning.value || !connected.value || screen.value !== 'goal') return
+    resetAssessment()
+    planning.value = true
+    try {
+      const raw = await api.ask({ ...selection.value, goal, id: draftId.value, task: 'assess' })
+      responses.value = parseQuestions(raw)
+      screen.value = 'assess'
+    } catch (e) {
+      planError.value = String(e)
+    } finally {
+      planning.value = false
+    }
+  }
+  async function answer(unknown = false) {
+    if (screen.value !== 'assess' || planning.value || !connected.value) return
+    const current = activeQuestion.value
+    if (!current) return
+    if (unknown) current.answer = null
+    else if (current.answer !== null && !current.answer.trim()) return
+    planError.value = ''
+    responses.value = diagnostic(responses.value)
+    if (questionIndex.value < responses.value.length - 1) {
+      questionIndex.value++
+      return
+    }
+    if (!completed(responses.value)) return
+    planning.value = true
+    try {
+      const raw = await api.ask({
+        ...selection.value,
+        id: draftId.value,
+        task: 'plan',
+        goal: draft.value.goal.trim(),
+        responses: responses.value.map((r) => ({
+          question: r.question,
+          expected: r.expected,
+          answer: r.answer?.trim() ?? null,
+        })),
+      })
+      plan.value = parsePlan(raw)
+      screen.value = 'plan'
+    } catch (e) {
+      planError.value = String(e)
+    } finally {
+      planning.value = false
+    }
+  }
+  async function start() {
+    if (
+      starting.value ||
+      screen.value !== 'plan' ||
+      !plan.value.units.length ||
+      !completed(responses.value)
+    )
+      return
+    starting.value = true
+    try {
+      const item = createCourse(draftId.value, plan.value, draft.value)
+      if (!(await commit(item))) return
+      notes[item.id] = ''
+      lessons.value.unshift(item)
+      select(item)
+      resetAssessment()
+      draft.value = newGoal()
+      // Open the external study guide first.
+    } finally {
+      starting.value = false
+    }
+  }
+
+  function select(item: Lesson, index = item.current) {
+    if (item.deletedAt) return
+    overview.value = false
+    review.value = null
+    activeId.value = item.id
+    if (item.current !== index) {
+      item.current = index
+      void commit(item)
+    }
+    screen.value = 'study'
+    remember()
+  }
+
+  async function moveCourse(item: Lesson, remove: boolean) {
+    if (moving.value || !!item.deletedAt === remove) return false
+    if (pending[item.id]) throw Error('请等待这门课生成完毕，或先停止生成。')
+    if (busy.value || saveError.value) throw Error('请先完成保存，再重试。')
+    moving.value = true
+    busy.value++
+    const deletedAt = remove ? Date.now() : null
+    try {
+      await api.setTrashed(item, deletedAt)
+      item.deletedAt = deletedAt
+      if (remove) {
+        if (review.value?.id === item.id) review.value = null
+        if (activeId.value === item.id) activeId.value = sorted.value[0]?.id ?? ''
+        if (!sorted.value.length) newCourse()
+      } else if (!course.value) {
+        select(item)
+      }
+      remember()
+      toast(remove ? '课程已移入回收站' : '课程已恢复')
+      return true
+    } finally {
+      moving.value = false
+      busy.value--
+    }
+  }
+
+  const unitKey = computed(() => currentId.value + '-' + chapter.value)
+  async function run(task: StudyTask, question = '') {
+    const item = course.value!
+    const id = item.id,
+      index = chapter.value,
+      key = unitKey.value
+    if (pending[id] || !connected.value) return
+    failures[key] = undefined
+    pending[id] = task
+    const agent = { ...selection.value }
+    try {
+      if (task !== 'teach' && question.trim())
+        item.messages.push({ role: 'user', text: question.trim(), unit: index })
+      if (!(await commit(item))) throw Error('未能保存课程，已暂停请求。')
+      const raw = await api.ask({ ...agent, id, task, unit: index })
+      if (task === 'teach') {
+        const unit = item.units[index]
+        unit.learning = parseCards(raw, !!unit.body)
+        if (!unit.body)
+          unit.body = unit.learning.cards
+            .map((card) => '## ' + card.title + '\n\n' + card.body)
+            .join('\n\n')
+      } else
+        item.messages.push({
+          role: 'assistant',
+          ...agent,
+          ...parseAnswer(raw, task === 'lab'),
+          unit: index,
+        })
+      await commit(item)
+      if (key !== unitKey.value) toast('「' + item.units[index].title + '」已更新')
+    } catch (e) {
+      failures[key] = { task, text: String(e) }
+    } finally {
+      pending[id] = undefined
+    }
+  }
+  function retry() {
+    const task = failures[unitKey.value]?.task
+    if (task) void run(task)
+  }
+  function importLab(html: string) {
+    const item = course.value!
+    const msg: Message = { role: 'user', unit: chapter.value, text: '导入 HTML 实验', html }
+    item.messages.push(msg)
+    void commit(item)
+  }
+  return reactive({
+    sorted,
+    overview,
+    showOverview,
+    continueToday,
+    now,
+    trash,
+    moveCourse,
+    moving,
+    daily,
+    platform,
+    setPlatform,
+    refreshClock,
+    practice,
+    respond,
+    review,
+    reviewCard,
+    resumeDay,
+    next,
+    advance,
+    currentId,
+    chapter,
+    course,
+    unit,
+    screen,
+    root,
+    fatal,
+    saveError,
+    available,
+    connected,
+    selection,
+    pending,
+    failures,
+    notes,
+    busy,
+    draft,
+    plan,
+    draftId,
+    planError,
+    planning,
+    starting,
+    notice,
+    unitKey,
+    toast,
+    choose,
+    init,
+    commit,
+    editNote,
+    collect,
+    retrySave,
+    newCourse,
+    beginAssessment,
+    responses,
+    questionIndex,
+    activeQuestion,
+    questionList,
+    answer,
+    previousQuestion,
+    changeGoal,
+    start,
+    select,
+    run,
+    retry,
+    importLab,
+  })
+}
+export type Workspace = ReturnType<typeof useWorkspace>
