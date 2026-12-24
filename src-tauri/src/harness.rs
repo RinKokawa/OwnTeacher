@@ -276,7 +276,13 @@ pub async fn models(engine: &str, db: &Library) -> Reply<Vec<String>> {
                 .map(String::from)
                 .collect())
         }
-        "qwen" => Ok(vec![]),
+        "qwen" => {
+            let home = env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+                .ok_or("未找到用户目录")?;
+            let path = PathBuf::from(home).join(".qwen/settings.json");
+            let data = fs::read_to_string(path).map_err(|_| "无法读取 ~/.qwen/settings.json")?;
+            qwen_models(&data)
+        }
         "agy" => {
             let mut cmd = resolve("agy").ok_or("未检测到 agy")?;
             let dir = db.0.join("agy-models");
@@ -299,6 +305,37 @@ pub async fn models(engine: &str, db: &Library) -> Reply<Vec<String>> {
         _ => Err("不支持此 Harness".into()),
     }
 }
+fn qwen_models(data: &str) -> Reply<Vec<String>> {
+    let settings: serde_json::Value = serde_json::from_str(data.trim_start_matches('\u{feff}'))
+        .map_err(|_| "Qwen Code 的 settings.json 格式无效")?;
+    let auth = settings.pointer("/security/auth/selectedType")
+        .or_else(|| settings.get("selectedAuthType"))
+        .and_then(|v| v.as_str()).filter(|s| !s.is_empty());
+    let mut ids = Vec::new();
+    let mut add = |id: &str| {
+        if !id.is_empty() && valid_model(id) && !ids.iter().any(|s| s == id) {
+            ids.push(id.to_owned());
+        }
+    };
+    if let Some(id) = settings["model"]["name"].as_str().or_else(|| settings["model"].as_str()) {
+        add(id);
+    }
+    // --model uses the active authentication type; do not offer unrelated providers.
+    if let Some(groups) = settings["modelProviders"].as_object() {
+        for (key, group) in groups {
+            if auth.is_some_and(|active| active != key) {
+                continue;
+            }
+            for entry in group.as_array().into_iter().flatten() {
+                if let Some(id) = entry["id"].as_str() {
+                    add(id);
+                }
+            }
+        }
+    }
+    Ok(ids)
+}
+
 fn pi_models(text: &str) -> Vec<String> {
     text.lines()
         .filter_map(|line| {
@@ -549,6 +586,27 @@ async fn execute(mut command: Command, input: &str) -> Reply<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn qwen_lists_active_ids_without_secrets() {
+        let data = r#"{
+            "security":{"auth":{"selectedType":"openai"}},
+            "model":{"name":"current"},
+            "modelProviders":{"openai":[{"id":"a","apiKey":"private"},{"id":"current"},
+                {"id":"a"},{"id":"--bad"},{"id":""},{"id":"bad id"},{}],
+                "anthropic":[{"id":"other"}]}}"#;
+        assert_eq!(qwen_models(data).unwrap(), ["current", "a"]);
+        assert_eq!(qwen_models(r#"{"model":"legacy"}"#).unwrap(), ["legacy"]);
+        assert!(qwen_models("{}").unwrap().is_empty());
+        assert!(qwen_models("invalid").is_err());
+    }
+    #[tokio::test]
+    #[ignore = "requires local Qwen Code settings"]
+    async fn installed_qwen_models() {
+        let dir = tempfile::tempdir().unwrap();
+        let ids = models("qwen", &Library(dir.path().into())).await.unwrap();
+        assert!(!ids.is_empty());
+        println!("Qwen Code: {}", ids.join(", "));
+    }
     #[test]
     fn each_engine_is_stateless() {
         for (name, flag) in [

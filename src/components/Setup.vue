@@ -157,7 +157,9 @@ function confirm() {
           </button>
           <small v-if="problem">{{ problem }}，可手动填写模型 ID。</small>
           <small v-else-if="!models.length && !filter">{{
-            loading ? '正在读取…' : '可在上方输入自定义模型 ID'
+            loading ? '正在读取…' : selected === 'qwen'
+              ? '当前认证方式未配置模型，可在 Qwen Code 中配置后刷新，或输入模型 ID'
+              : '可在上方输入自定义模型 ID'
           }}</small>
         </div>
       </div>

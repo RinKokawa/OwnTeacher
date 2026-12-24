@@ -1,4 +1,4 @@
-# OwnTeacher 0.6.1
+# OwnTeacher 0.6.2
 
 用本机的 pi、Codex、Claude Code、Qwen Code 或 agy 安排学习、练习与复习。桌面版用 Tauri 2、Vue 3、TypeScript 和 Rust 开发。Windows x64 版本使用自绘标题栏和系统 WebView2。
 
@@ -28,7 +28,7 @@
 
 ## 开始使用
 
-Windows x64 推荐双击 **OwnTeacher-0.6.1-x64-setup.exe**，按中文向导为当前用户安装，之后从开始菜单打开 OwnTeacher。便携版仍可双击 **OwnTeacher.exe**。两者默认共用同一用户的学习数据，安装或切换前请关闭已运行的 OwnTeacher，不要同时打开两份。卸载时如需保留课程和笔记，请勿选择删除应用数据。使用 AI 前请先在本机安装并登录相应 CLI，确保从 PATH 可以找到它。安装后重新打开应用。
+Windows x64 推荐双击 **OwnTeacher-0.6.2-x64-setup.exe**，按中文向导为当前用户安装，之后从开始菜单打开 OwnTeacher。便携版仍可双击 **OwnTeacher.exe**。两者默认共用同一用户的学习数据，安装或切换前请关闭已运行的 OwnTeacher，不要同时打开两份。卸载时如需保留课程和笔记，请勿选择删除应用数据。使用 AI 前请先在本机安装并登录相应 CLI，确保从 PATH 可以找到它。安装后重新打开应用。
 
 1. **选择助教**。前三个常用 Harness 保留独立卡片，Qwen Code 和 agy 在「更多 Harness」下拉菜单中。展开模型菜单，可搜索、输入完整模型 ID，或沿用 CLI 默认模型。在设置里可以随时切换。
 2. **学习目标**。写下想学的内容，选填学习访谈后点击「开始小测」。所选助教会围绕这个目标生成 5 到 8 道核心题，包括单选和简答。
@@ -53,7 +53,7 @@ Windows x64 推荐双击 **OwnTeacher-0.6.1-x64-setup.exe**，按中文向导为
 | pi | 离线读取本机模型列表，可填写 provider/model | `--no-session` |
 | Codex | 读取本机模型缓存中可显示的 ID | `exec --ephemeral` |
 | Claude Code | sonnet、opus、haiku 别名或自定义 ID | `--print --no-session-persistence` |
-| Qwen Code | 默认模型或手填模型 ID | `--chat-recording=false`，使用安全模式，工具调用上限为 0 |
+| [Qwen Code](https://github.com/QwenLM/qwen-code/blob/main/packages/desktop/bootstrap/qwen-code-logo.svg) | 离线读取 `~/.qwen/settings.json` 的 `model.name` 和当前认证方式下的 `modelProviders` 模型 ID，支持刷新、默认模型和手填 | `--chat-recording=false`，使用安全模式，工具调用上限为 0 |
 | agy | 通过 `agy models` 读取 ID，也可手填 | 每门课单独设置用户目录、GEMINI_HOME 和 ANTIGRAVITY_APP_DATA_DIR，使用一次性的 stream-json 进程 |
 
 - 选择具体模型时，小测、规划、讲义、问答和实验调用都传入 `--model`。默认模型选项不传此参数。检测到程序或模型名称不代表账号一定有权限。请求可能消耗额度，失败时可换模型重试，不会自动转发给其他服务。Codex 以只读模式运行，并跳过用户配置文件，使用自定义服务的配置可能需要调整。
