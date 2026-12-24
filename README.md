@@ -1,104 +1,106 @@
 # OwnTeacher 0.6.4
 
-用本机的 pi、Codex、Claude Code、Qwen Code 或 agy 安排学习、练习与复习。桌面版用 Tauri 2、Vue 3、TypeScript 和 Rust 开发。Windows x64 版本使用自绘标题栏和系统 WebView2。
+**English** · [简体中文](README_zh.md)
 
-![学习概览，示意课程来自界面测试](docs/overview.png)
+OwnTeacher is a Windows desktop app that turns a learning goal into a course using an AI assistant you already have installed. Start with a short assessment, adjust the plan, and work through one concept at a time. Course progress, notes, and review schedules stay on your computer.
 
-## Markdown 与数学公式
+[Download for Windows x64](https://github.com/RinKokawa/OwnTeacher/releases/latest) · [Windows CI](https://github.com/RinKokawa/OwnTeacher/actions/workflows/ci.yml) · [Learning resource library](https://github.com/RinKokawa/OwnTeacher-Library)
 
-本地 KaTeX 支持 `$...$`、`\\(...\\)` 行内公式，`$$...$$`、`\\[...\\]` 独立公式和 math 围栏。讲义、解析、对话与笔记预览中，反引号包裹的完整公式保留源码并附效果；题干与选项中的反引号只显示源码。普通代码块不解析数学表达式。不支持的命令回退为文本，不编译完整 LaTeX 文档。
+![Learning dashboard with sample courses from the UI tests](docs/overview.png)
 
-## 0.6 自适应教学
+## Get started
 
-- **先聊聊需求**：输入目标后可额外调用一次助教，生成 2～4 个访谈问题。可以留空，也可以直接开始小测。修改目标会清空访谈。非空访谈回答参与小测与排课，开始学习后存入该课程。
-- **学习档案**：在课堂顶部点击「学习档案」展开，与「今日学习」共用一行，查看目标、起点、访谈和知识点。可随时修改时间安排与教学偏好，后续请求生效。答题中暂时隐藏档案。每张知识卡独立统计，连续答对 1～2 次为待巩固，3 次起为已掌握，答错后回到薄弱。状态是练习表现，不是能力认证。
-- **针对性辅导**：短讲义和解析下方可以换个方式讲、用自己的话复述并请助教点评。解析后还可出一道类似题，直接在助教面板回答。辅导计入本节对话，不改变正式练习分数和复习时间。
-- **调整建议**：某知识点累计错两次且最近一次答错，课堂会提出补课建议。选择「追加补课」在目录末尾添加一节约 10 分钟的课，进入后按正常流程生成讲义。选择「保持原计划」不会修改目录。每张卡决定一次，不移动已有章节、进度或对话。
-- **兼容与隐私**：旧课不必重建，可直接填写偏好。历史练习能恢复已有的累计次数和连对状态，无法还原每次误选分布。档案保存在原 SQLite 课程 JSON 中，不改表。教学请求会附带本课访谈、偏好和最多 8 个知识点的表现摘要（含常误选项，薄弱优先），总计最多 3,600 字符。不要填写敏感信息。旧版保存时可能丢弃新增字段，降级前请备份整个数据目录。
+The current interface is in **Simplified Chinese**. OwnTeacher uses Tauri 2, Vue 3, TypeScript, Rust, and the system WebView2 runtime.
 
-## 学习概览
+1. Download the **setup.exe** asset from [Releases](https://github.com/RinKokawa/OwnTeacher/releases/latest) to install for the current user, or run **portable.exe** directly. Close the old version before upgrading. Both editions use the same data directory by default. Do not run them side by side.
+2. Install and sign in to **pi, Codex, Claude Code, Qwen Code, or agy**. Make sure the CLI is on your `PATH`, then restart OwnTeacher. Choose an assistant under **选择助教**. Qwen Code and agy are under **更多 Harness**. Search for a model, enter an ID, or keep the CLI default.
+3. Enter a goal under **学习目标**. Select **先聊聊需求** for two to four optional questions about your needs, or go straight to **开始小测**. Changing the goal clears the interview.
+4. Answer five to eight multiple-choice and short-answer questions. You can go back or choose **还不知道**. Missed or skipped concepts can trigger up to three follow-ups. The last answer starts planning. If generation fails, retry without losing your answers.
+5. Review the timeline, objectives, and estimated time. **调整计划** lets you request changes in plain language. A revision uses the interview, assessment, previous lesson titles and schedule, and your request. The existing plan stays in place until a new one succeeds. The assessment and unstarted plan live only in the current window.
+6. Select **开始学习**. Day 1 means the day you start. Suggested dates do not lock later lessons.
 
-有课程后，重新打开应用会显示「学习概览」。在课堂里点击侧栏或标题栏的「学习概览」也能回到这里。首次使用仍从选择助教和模型开始。
+![Lesson guide with video and reading resources](docs/guide.png)
 
-- **复习提醒** 在学习概览有到期题目时弹出。点击「开始复习」直接进入第一题；关闭或选择「今天不再提醒」后，当天不再弹出，仍可从概览手动开始。按本地日期和数据目录分别记录，不打断课堂或正在进行的复习。
-- **今日学习** 优先显示到期的复习题。点「开始复习」按顺序做题，复习完成后接着上次的进度学。暂时离开课堂再点这里的主按钮，可以继续刚才的练习或查看解析。
-- **近 7 天新学** 按本地日期统计每个知识点的首次答题，每次复习不会重复计入。点击柱形可以查看当天的知识点、所属课程和首次作答时间。
-- **课程进度** 显示已学完与总节数。点击课程进入对应章节，也可以在侧栏展开目录，自选章节。
-- **复习安排** 按到期日分组。点击日期可以查看各知识点和具体时间。已移入回收站的课程不参与统计。
+## Study and review
 
-概览使用本机的学习进度，不调用 AI 助教。
+**Lesson guides.** Start with the objective and recommended resources. Links open in your default browser. Choose Bilibili or YouTube, replace or extend the list, or restore its original recommendations. The app does not automatically read linked pages or videos. Paste a short excerpt if you want the assistant to use it.
 
-![课堂中的视频与阅读资料，示意课程来自界面测试](docs/guide.png)
+**Short lessons.** New lessons contain two to five segments, each with an example and a single-choice check. Read the explanation, ask for a different example, request a similar question, or explain the concept in your own words for feedback. These coaching exchanges are saved as chat, not scored as scheduled reviews. You can also split an older lesson into segments while retaining the original text.
 
-## 开始使用
+**Learner profile.** Open **学习档案** to see your starting point, interview answers, preferences, and practice history. One or two consecutive correct answers mark a concept for consolidation; three mark it as mastered. A mistake returns it to the weak list. These labels describe practice results, not certified ability. After two or more mistakes and a recent miss, you can append a ten-minute remedial lesson or keep the original plan. Neither action reorders existing lessons.
 
-Windows x64 推荐双击 **OwnTeacher-0.6.4-x64-setup.exe**，按中文向导为当前用户安装，之后从开始菜单打开 OwnTeacher。便携版仍可双击 **OwnTeacher.exe**。两者默认共用同一用户的学习数据，安装或切换前请关闭已运行的 OwnTeacher，不要同时打开两份。卸载时如需保留课程和笔记，请勿选择删除应用数据。使用 AI 前请先在本机安装并登录相应 CLI，确保从 PATH 可以找到它。安装后重新打开应用。
+**Daily review.** The dashboard shows first attempts over the last seven local calendar days, course progress, and upcoming reviews. A reminder appears when reviews are due. Dismissing it silences the prompt for the rest of the local day, but you can still start manually. Reviews prioritize shorter correct streaks across courses and rotate the answer order.
 
-1. **选择助教**。前三个常用 Harness 保留独立卡片，Qwen Code 和 agy 在「更多 Harness」下拉菜单中。展开模型菜单，可搜索、输入完整模型 ID，或沿用 CLI 默认模型。在设置里可以随时切换。
-2. **学习目标**。写下想学的内容，选填学习访谈后点击「开始小测」。所选助教会围绕这个目标生成 5 到 8 道核心题，包括单选和简答。
-3. **基础小测**。一次回答一个问题，可以返回上一题修改，也可以点「还不知道」。选择答错或暂时不会时，会在核心题后针对这些知识点追加最多 3 个简短问题。提交最后一题会自动生成计划。若生成失败，留在当前页面重试即可，已写的回答不会被清空。
-4. **课程计划**。助教根据答题情况判断起点，给出一份建议安排，包括每节目标、学习日和时长。第 1 天指开始学习当天，日期间隔是建议节奏，不会锁定后续课程。课程时间轴独立滚动。底部可返回修改小测，或点击「调整计划」选择方向、输入要求。重新生成时会将访谈、小测、上一版的章节标题与时间安排和调整要求发送给助教；成功后替换，失败或停止时保留原计划。小测和未开始的计划仅在当前窗口中保留。
-5. **先看资料**。点击「开始学习」后，先看本节目标和导读。选择视频或阅读资料会在默认浏览器中打开。按设备时区推断视频平台，中国大陆常用时区优先 B 站，其他时区优先 YouTube。可以随时切换，应用会记住选择。推荐库包含部分日语、隐私与个人信息主题的视频和参考资料，以及部分编程文档。「搜索本节」单独提供视频平台和网页搜索入口，不重复加入推荐。点击「换一批」更换这一节的推荐，点「找更多」可在保留已有条目的同时追加最多 3 项。列表按章节和视频平台分别保存。点击弯箭头可以恢复该平台最初的资料。单个列表最多显示 18 项。
-   
-   找资料时先匹配内置条目。资料不足时，点击这两个按钮会用本节的公开关键词（缺省时使用处理过的章节名）查询中英文维基百科，最多等待 5 秒。不会发送笔记、学习目标原文、对话或讲义，不调用 AI 助教。显示时会过滤旧版保存的搜索链接和标题不匹配的百科词条，按网址与标题去重。找不到新的匹配资料时保留原列表。未收录资料的主题可以点击「查找资料」或使用「搜索本节」。
-6. **学一段，练一题**。看完资料后，点「看完资料，开始分段学习」。新课每节 2 到 5 段，每段只讲一个概念。旧课点「用原讲义分段学习」会调用助教重新提炼，原文保留在「查看原讲义」。应用不会自动读取网页或视频内容。可在导读中选填资料摘录，让助教依据这段内容设计练习。点「看完讲义，立即练习」后直接答题，选完立刻显示解析。助教面板可用于提问，也可打开「实验」模式生成交互页面。
-7. **今日学习**。点击学习区顶部查看需要巩固的知识点、下次复习时间和建议新内容。从概览进入今日学习时，优先复习所有课程中到期的题目，优先处理连续答对次数少的题，复习时轮换选项顺序。答错将在 10 分钟后到期，连续答对按 1、3、7、14、30、60 天的间隔复习，最高为 60 天。每次作答后重新计算。近期错题多或积压时，新内容从每天 3 段减至 1 或 2 段，可主动继续学习。完成复习后接上原课程的位置。复习使用本地数据，不需要模型。
+- Incorrect answers return after 10 minutes. Consecutive correct answers schedule reviews after 1, 3, 7, 14, 30, then 60 days.
+- A backlog or recent errors can reduce the suggested daily load from three new segments to one or two. You can still continue.
+- The dashboard, saved exercises, and review scheduling work without a model. After review, resume your previous course.
 
-点击课程右边的箭头可以独立展开或收起章节，不会中断当前学习或复习。在课堂中点击当前课程名称也可展开或收起。在概览中点击侧栏课程名称会直接进入该课程。点击其他课程名称会切换到该课程，点击具体章节则直接进入该节。课程目录和助教面板均可从标题栏收起。快捷键包括 `Ctrl+N` 新建课程、`Ctrl+K` 搜索、`Enter` 发送、`Shift+Enter` 换行。课程完成进度、讲义、实验和对话保存在本地。练习进度和复习时间随课程保存。
+**Markdown and math.** Bundled KaTeX fonts support offline rendering of `$...$`, `\(...\)`, `$$...$$`, `\[...\]`, and fenced `math` blocks. In lessons, explanations, chat, and note previews, complete inline formula examples in backticks show both source and output. In quiz prompts and options, backticks keep the source literal. Unsupported expressions fall back to text. This is not a full LaTeX document compiler.
 
-**删除与恢复**　点击左栏课程名旁的「⋯」或右键课程，选择「删除课程」并核对课程名，然后确认「移入回收站」。课程会退出课程列表、搜索、收藏和复习计划。本地讲义、进度、笔记、对话和实验会保留，不会自动清空。点击左下角「回收站」即可恢复。移除最后一门课程后，可在学习目标页找到回收站。生成或保存尚未完成时先等候完成，或停止该课程的生成任务。
+**Course management.** Expand a course with its arrow without interrupting the current lesson. Select a chapter to jump to it. Use the title bar to hide either sidebar. Right-click a course or open its **⋯** menu to move it to **回收站**. Trashed courses disappear from search, favorites, statistics, and reviews but retain their notes and history. Restore them from the recycle bin. Wait for pending saves or stop active generation first.
 
-应用不会自动创建任何模板课。升级时会隐藏旧版未使用的示例。用户创建的课程和有笔记、对话、收藏或任务记录的旧课堂仍可访问，原始 SQLite 数据不会被批量删除。
+Shortcuts: `Ctrl+N` new course · `Ctrl+K` search · `Enter` send · `Shift+Enter` new line.
 
-## 助教、模型与数据
+## Assistants and models
 
-| Harness | 模型菜单 | 会话处理 |
+| CLI | Model selection | Session handling |
 | --- | --- | --- |
-| pi | 离线读取本机模型列表，可填写 provider/model | `--no-session` |
-| Codex | 读取本机模型缓存中可显示的 ID | `exec --ephemeral` |
-| Claude Code | sonnet、opus、haiku 别名或自定义 ID | `--print --no-session-persistence` |
-| [Qwen Code](https://github.com/QwenLM/qwen-code/blob/main/packages/desktop/bootstrap/qwen-code-logo.svg) | 离线读取 `~/.qwen/settings.json` 的 `model.name` 和当前认证方式下的 `modelProviders` 模型 ID，支持刷新、默认模型和手填 | `--chat-recording=false`，使用安全模式，工具调用上限为 0 |
-| agy | 通过 `agy models` 读取 ID，也可手填 | 每门课单独设置用户目录、GEMINI_HOME 和 ANTIGRAVITY_APP_DATA_DIR，使用一次性的 stream-json 进程 |
+| pi | Offline model list or `provider/model` | `--no-session` |
+| Codex | Visible IDs from the local model cache | `exec --ephemeral` |
+| Claude Code | `sonnet`, `opus`, `haiku`, or a custom ID | `--print --no-session-persistence` |
+| Qwen Code | Reads `model.name` and the active provider's IDs from `~/.qwen/settings.json` | `--chat-recording=false`, safe mode, zero tool calls |
+| agy | `agy models` or a custom ID | Per-course home, `GEMINI_HOME`, and `ANTIGRAVITY_APP_DATA_DIR`; one-shot stream-json process |
 
-- 选择具体模型时，小测、规划、讲义、问答和实验调用都传入 `--model`。默认模型选项不传此参数。检测到程序或模型名称不代表账号一定有权限。请求可能消耗额度，失败时可换模型重试，不会自动转发给其他服务。Codex 以只读模式运行，并跳过用户配置文件，使用自定义服务的配置可能需要调整。
-- 每门课使用独立 UUID 和工作目录，不使用 CLI 的历史恢复功能。访谈时发送学习目标，出题和排课时还会附带已填的访谈，生成计划时另发送本次小测问题和回答。应用保存访谈、诊断摘要与课程安排，不保存小测逐题原始回答。讲义请求带上课程目标、学习起点、大纲、本节信息、最多 8 个薄弱知识点的标题，以及选填摘录（最多 1,800 字符）。拆分旧讲义时额外附带原文前 24,000 字符。问答与实验还会带上本节讲义的前 8,000 个字符及本节最近 16 条消息的正文，消息正文总计最多 16,000 字符。不会自动附带笔记、实验源文件或其他节的对话。CLI 的登录凭证由各工具自己管理，日志、缓存和服务端留存由各自的配置决定。
-- 交互实验由自包含 HTML、CSS 和 JavaScript 构成。先查看代码，点击「运行实验」后才在受限 iframe 中执行。可使用 Canvas、SVG 和动画，不依赖外部资源。沙盒没有独立的 CPU 和内存配额，仅运行可信代码。
-- Windows 默认数据目录为 `%LOCALAPPDATA%\app.ownteacher.desktop`，可在设置中查看。关闭应用后复制整个目录进行备份。可以通过绝对路径环境变量 `OWNTEACHER_DATA_DIR` 设置另一个课堂存储位置，不自动迁移旧文件。使用单窗口操作，运行期间避免在其他程序中同时写笔记。数据未加密。
+Selecting a model passes `--model` to the CLI. The default leaves it unset. A listed model does not guarantee account access. Requests may consume your provider quota. Failures are not silently forwarded to another provider. Codex runs read-only and skips the user configuration file, which may affect custom providers.
 
-| 文件 | 内容 |
+## Privacy and local storage
+
+**Local storage does not mean offline AI.** Each course has a UUID and a separate working directory. OwnTeacher does not resume CLI history. Each CLI manages its own credentials, logs, caches, and provider-side retention. Avoid entering sensitive information.
+
+- The interview uses your goal. Assessment and planning include completed interview answers. Planning also sends the assessment questions and answers. OwnTeacher saves the interview, diagnosis, and course plan, not the individual assessment responses in its course database. CLI logs may still contain them.
+- Teaching requests can include preferences, interview answers, and up to eight practice summaries, prioritizing weak points. The profile context is capped at 3,600 characters. Lesson generation uses the goal, starting point, outline, current lesson, weak concepts, and optional excerpt (up to 1,800 characters). Splitting an older lesson adds up to 24,000 characters of the original.
+- Chat and experiments include up to 8,000 characters of lesson text and the latest 16 messages in that lesson, capped at 16,000 message characters. Notes, experiment source files, and other lessons' conversations are not automatically attached.
+- Resource discovery checks the built-in catalog first. When recommendations are insufficient, requesting more can query Chinese and English Wikipedia using public keywords or a processed lesson title. This does not call the assistant or send your notes, original goal, chat, or lesson body.
+- Interactive experiments use self-contained HTML, CSS, and JavaScript. Inspect the code before running it. The restricted iframe has no separate CPU or memory quota. Only run code you trust.
+
+On Windows, the default directory is `%LOCALAPPDATA%\app.ownteacher.desktop`. **Data is not encrypted.** Close the app and copy the entire directory to back it up. An absolute `OWNTEACHER_DATA_DIR` overrides the location without migrating existing files. Avoid editing notes externally while the app is running. To keep your courses when uninstalling, do not select the option to delete application data.
+
+| Path | Contents |
 | --- | --- |
-| `ownteacher.sqlite3` | 课程、章节、讲义、进度、收藏、对话和 HTML 实验 |
-| `notes/<课程 UUID>.md` | 每门课独立的 Markdown 笔记，第一次写入时创建 |
-| `sessions/<课程 UUID>/` | 每次调用 CLI 的独立课程工作目录 |
+| `ownteacher.sqlite3` | Courses, lessons, progress, favorites, conversations, and HTML experiments |
+| `notes/<course UUID>.md` | Per-course Markdown notes, created on first write |
+| `sessions/<course UUID>/` | Working directory for the course's CLI requests |
 
-视频平台、助教偏好、模型和最近课程 ID 由当前 WebView 按数据目录分别记住。
+The WebView remembers the video platform, assistant, model, and recent course separately for each data directory.
 
-## 开发与验证
+## Development
 
-验证环境使用 Node.js 24、npm、Rust 1.95 MSVC、Visual Studio C++ 构建工具和 WebView2。在源码目录运行以下命令。
+Use Node.js 24, npm, Rust 1.95 MSVC, Visual Studio C++ Build Tools, and WebView2 on Windows.
 
 ```powershell
 npm ci
 npm run tauri -- dev
 ```
 
-仅运行 `npm run dev` 可以预览浏览器界面。真实出题、排课、讲义和实验生成需要桌面版及已登录的本机 CLI。
+`npm run dev` previews the browser UI. Generating assessments, plans, lessons, and experiments requires the desktop app and an authenticated CLI.
 
 ```powershell
 npm test
 npm run build
-cargo test --manifest-path src-tauri/Cargo.toml
+cargo test --locked --manifest-path src-tauri/Cargo.toml
 npm run tauri -- build --no-bundle --ci
 npm run installer
 ```
 
-便携程序输出为 `src-tauri/target/release/ownteacher.exe`，`npm run installer` 生成的 NSIS 安装包位于 `src-tauri/target/release/bundle/nsis/`。本机同时安装五个 CLI 时，运行 `cargo test --manifest-path src-tauri/Cargo.toml installed_cli_entrypoints -- --ignored --nocapture` 额外检查可执行入口。
+The executable is built at `src-tauri/target/release/ownteacher.exe`. NSIS installers are written to `src-tauri/target/release/bundle/nsis/`. If all five CLIs are installed, run `cargo test --manifest-path src-tauri/Cargo.toml installed_cli_entrypoints -- --ignored --nocapture` to check their entry points.
 
-- [App.vue](src/App.vue) 管理主界面，[TitleBar.vue](src/components/TitleBar.vue) 实现标题栏。[Setup.vue](src/components/Setup.vue)、[Planner.vue](src/components/Planner.vue) 和 [Study.vue](src/components/Study.vue) 对应选择助教、课程编排和学习。
-- [Dashboard.vue](src/components/Dashboard.vue) 展示学习概览。[overview.ts](src/overview.ts) 根据现有进度计算最近七天的新学记录和复习日程。
-- [adaptive.ts](src/adaptive.ts) 管理访谈、学习状态、上下文和补课规则，[LearnerProfile.vue](src/components/LearnerProfile.vue) 显示课程档案与调整建议。
-- [Learning.vue](src/components/Learning.vue) 管理导读、短讲义、练习和反馈。[schedule.ts](src/schedule.ts) 管理间隔复习与新课量。[resources.ts](src/resources.ts) 和 [discovery.ts](src/discovery.ts) 维护视频、网站和检索入口，新增站点时同步更新 [links.rs](src-tauri/src/links.rs) 的 HTTPS 域名清单。
-- [workspace.ts](src/workspace.ts) 管理状态、保存队列和任务生命周期，[model.ts](src/model.ts) 定义课程结构、旧数据兼容和模型输出解析。
-- [main.rs](src-tauri/src/main.rs) 负责窗口与 IPC，[storage.rs](src-tauri/src/storage.rs) 管理 SQLite 和 Markdown，[harness.rs](src-tauri/src/harness.rs) 负责模型发现、临时进程、上下文、取消与超时。
+[Windows CI](.github/workflows/ci.yml) runs on pushes to `main`, `v*` tags, pull requests targeting `main`, and manual dispatch. It tests the frontend and Rust backend, builds the desktop app, and uploads the installer, portable executable, and SHA-256 checksums as workflow artifacts. Publishing a release is a separate step.
 
-本版使用独立测试库和模拟的助教响应验证了首次使用、学习概览、复习、课程恢复和 SQLite 重启续学。测试不调用实际模型服务。
+### Code map
+
+- [App.vue](src/App.vue) coordinates the [title bar](src/components/TitleBar.vue), [setup](src/components/Setup.vue), [planner](src/components/Planner.vue), and [classroom](src/components/Study.vue).
+- [Dashboard.vue](src/components/Dashboard.vue) and [overview.ts](src/overview.ts) summarize activity and reviews.
+- [adaptive.ts](src/adaptive.ts) and [LearnerProfile.vue](src/components/LearnerProfile.vue) manage interview data, practice status, and remedial suggestions.
+- [Learning.vue](src/components/Learning.vue) handles lessons and exercises. [schedule.ts](src/schedule.ts) manages review intervals. When adding sites to [resources.ts](src/resources.ts) or [discovery.ts](src/discovery.ts), update the HTTPS allowlist in [links.rs](src-tauri/src/links.rs).
+- [workspace.ts](src/workspace.ts) manages state, save queues, and tasks. [model.ts](src/model.ts) defines course data and parses model output.
+- [main.rs](src-tauri/src/main.rs) handles windows and IPC, [storage.rs](src-tauri/src/storage.rs) manages SQLite and Markdown, and [harness.rs](src-tauri/src/harness.rs) handles CLI discovery, context, cancellation, and timeouts.
