@@ -1,4 +1,4 @@
-# OwnTeacher 0.6.4
+# OwnTeacher 0.6.5
 
 **English** · [简体中文](README_zh.md)
 
@@ -25,7 +25,7 @@ The current interface is in **Simplified Chinese**. OwnTeacher uses Tauri 2, Vue
 
 **Lesson guides.** Start with the objective and recommended resources. Links open in your default browser. Choose Bilibili or YouTube, replace or extend the list, or restore its original recommendations. The app does not automatically read linked pages or videos. Paste a short excerpt if you want the assistant to use it.
 
-**Short lessons.** New lessons contain two to five segments, each with an example and a single-choice check. Read the explanation, ask for a different example, request a similar question, or explain the concept in your own words for feedback. These coaching exchanges are saved as chat, not scored as scheduled reviews. You can also split an older lesson into segments while retaining the original text.
+**Short lessons.** New lessons contain two to five segments, each with an example and a short exercise. LaTeX formula lessons ask you to type source, preview the result, and correct it before continuing. Other lessons use single-choice checks. Read the explanation, ask for a different example, request a similar question, or explain the concept in your own words for feedback. These coaching exchanges are saved as chat, not scored as scheduled reviews. You can also split an older lesson into segments while retaining the original text.
 
 **Learner profile.** Open **学习档案** to see your starting point, interview answers, preferences, and practice history. One or two consecutive correct answers mark a concept for consolidation; three mark it as mastered. A mistake returns it to the weak list. These labels describe practice results, not certified ability. After two or more mistakes and a recent miss, you can append a ten-minute remedial lesson or keep the original plan. Neither action reorders existing lessons.
 
@@ -34,6 +34,8 @@ The current interface is in **Simplified Chinese**. OwnTeacher uses Tauri 2, Vue
 - Incorrect answers return after 10 minutes. Consecutive correct answers schedule reviews after 1, 3, 7, 14, 30, then 60 days.
 - A backlog or recent errors can reduce the suggested daily load from three new segments to one or two. You can still continue.
 - The dashboard, saved exercises, and review scheduling work without a model. After review, resume your previous course.
+
+**LaTeX practice.** Compare your input to the target using offline KaTeX structure matching, not algebraic equivalence. Optional math delimiters are accepted. Checking a wrong answer or revealing the source schedules a review ten minutes after correction. Eligible completed lessons offer catch-up drills without resetting progress.
 
 **Markdown and math.** Bundled KaTeX fonts support offline rendering of `$...$`, `\(...\)`, `$$...$$`, `\[...\]`, and fenced `math` blocks. In lessons, explanations, chat, and note previews, complete inline formula examples in backticks show both source and output. In quiz prompts and options, backticks keep the source literal. Unsupported expressions fall back to text. This is not a full LaTeX document compiler.
 

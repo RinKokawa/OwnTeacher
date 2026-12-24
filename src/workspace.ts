@@ -1,7 +1,8 @@
 import { computed, reactive, ref } from 'vue'
 import { learnerContext, parseInterview, profileOf, type Interview } from './adaptive'
 import * as api from './api'
-import { schedule, nextTopic, record } from './schedule'
+import { schedule, nextTopic, record, recordFormula } from './schedule'
+import { matchesFormula, teachesLatex, upgradeExercises } from './latex'
 import type { Review } from './schedule'
 import type { Platform } from './resources'
 import {
@@ -28,6 +29,7 @@ export function useWorkspace() {
     offset: number
     answered: boolean
     rotation: number
+    catchUp?: boolean
   } | null>(null)
   const currentId = computed(() => review.value?.id ?? activeId.value)
   const sorted = computed(() =>
@@ -119,7 +121,7 @@ export function useWorkspace() {
       unit: entry.unit,
       offset: entry.offset,
       answered: false,
-      rotation: entry.memory.attempts % entry.card.options.length,
+      rotation: entry.memory.attempts % Math.max(1, entry.card.options.length),
     }
   }
   function resumeDay() {
@@ -139,14 +141,31 @@ export function useWorkspace() {
     learn.phase = 'quiz'
     void commit(course.value!)
   }
-  function respond(choice: number) {
+  function catchUp(index: number) {
+    const item = course.value!
+    const learn = item.units[index]?.learning
+    if (learn?.phase !== 'done') return false
+    const offset = learn.cards.findIndex(card => card.formula && !card.formula.last)
+    if (offset < 0) return false
+    review.value = { id: item.id, unit: index, offset, rotation: 0, answered: false, catchUp: true }
+    return true
+  }
+  function respond(choice: number | string) {
     const learn = unit.value?.learning
     if (!learn) return
     const current = review.value
     if (current ? current.answered : learn.phase !== 'quiz') return
     const card = learn.cards[current?.offset ?? learn.cursor]
     refreshClock()
-    card.memory = record(card, choice, now.value)
+    if (card.formula) {
+      if (typeof choice !== 'string' || !matchesFormula(choice, card.formula.target)) return
+      card.memory = recordFormula(card, !card.formula.assisted, now.value)
+      card.formula.last = choice
+      delete card.formula.assisted
+    } else {
+      if (typeof choice !== 'number') return
+      card.memory = record(card, choice, now.value)
+    }
     if (current) current.answered = true
     else learn.phase = 'feedback'
     void commit(course.value!)
@@ -157,6 +176,13 @@ export function useWorkspace() {
     if (!learn) return
     if (review.value) {
       if (!review.value.answered) return
+      if (review.value.catchUp) {
+        if (!catchUp(chapter.value)) {
+          review.value = null
+          toast('本节手写练习已完成')
+        }
+        return
+      }
       // A due review can supersede a feedback page saved before closing.
       if (learn.phase === 'feedback' && learn.cursor === review.value.offset) finishCard(item)
       resumeDay()
@@ -210,6 +236,7 @@ export function useWorkspace() {
         const note = await api.readNote(l.id)
         const item = migrate(l, note)
         if (item) {
+          upgradeExercises(item)
           lessons.value.push(item)
           notes[l.id] = note
         }
@@ -431,10 +458,11 @@ export function useWorkspace() {
       if (task !== 'teach' && question.trim())
         item.messages.push({ role: 'user', text: question.trim(), unit: index })
       if (!(await commit(item))) throw Error('未能保存课程，已暂停请求。')
-      const raw = await api.ask({ ...agent, id, task, unit: index, context: learnerContext(item.profile, item) })
+      const handwriting = task === 'teach' && teachesLatex(item, item.units[index])
+      const raw = await api.ask({ ...agent, id, task, unit: index, handwriting, context: learnerContext(item.profile, item) })
       if (task === 'teach') {
         const unit = item.units[index]
-        unit.learning = parseCards(raw, !!unit.body)
+        unit.learning = parseCards(raw, !!unit.body, handwriting)
         if (!unit.body)
           unit.body = unit.learning.cards
             .map((card) => '## ' + card.title + '\n\n' + card.body)
@@ -478,6 +506,7 @@ export function useWorkspace() {
     setPlatform,
     refreshClock,
     practice,
+    catchUp,
     respond,
     review,
     reviewCard,

@@ -30,6 +30,7 @@ export function mastery(memory?: Memory) {
 }
 
 export function commonMistake(card: Card) {
+  if (card.formula) return ''
   const counts = card.memory?.mistakes
   if (!counts?.length) return ''
   const count = Math.max(...counts)
@@ -62,7 +63,7 @@ export function decide(course: Lesson, card: Card, accept: boolean) {
     course.units.push({
       title: `补充练习 · ${card.title}`, minutes: 10, body: '',
       objective: `检查「${card.title}」的前置知识，用不同情境解释并验证理解。`,
-      focus: `先辨析易错选项「${commonMistake(card)}」，再换一个例子练习。`,
+      focus: card.formula ? `手写 LaTeX 公式，练习「${card.title}」并检查分组。` : `先辨析易错选项「${commonMistake(card)}」，再换一个例子练习。`,
     })
   }
   card.adjustment = accept ? 'added' : 'declined'

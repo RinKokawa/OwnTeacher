@@ -1,3 +1,5 @@
+import { makeTask, type FormulaTask } from './latex.ts'
+
 export const engines = ['pi', 'codex', 'claude', 'qwen', 'agy'] as const
 export type Engine = (typeof engines)[number]
 export const engineNames = {
@@ -25,7 +27,7 @@ export type Memory = {
   streak: number
   attempts: number
   errors: number
-  choice: number
+  choice: number | null
   first: number
 }
 export type Card = {
@@ -36,6 +38,7 @@ export type Card = {
   correct: number
   explanation: string
   memory?: Memory
+  formula?: FormulaTask
   adjustment?: 'added' | 'declined'
 }
 export type Learning = {
@@ -207,7 +210,7 @@ export function completed(responses: Response[]) {
     responses.every((r) => r.answer === null || !!r.answer.trim())
   )
 }
-export function parseCards(raw: string, legacy = false): Learning {
+export function parseCards(raw: string, legacy = false, handwriting = false): Learning {
   const err = new Error('短讲义或配套练习不完整，请重试。')
   const list = readObject(raw, err)?.cards
   if (!Array.isArray(list) || list.length < 2 || list.length > (legacy ? 10 : 5)) throw err
@@ -215,10 +218,13 @@ export function parseCards(raw: string, legacy = false): Learning {
     title: text(q?.title, 100, err),
     body: text(q?.body, 420, err),
     question: text(q?.question, 450, err),
-    ...choice(q, err),
+    ...(handwriting ? {
+      formula: makeTask(text(q.target, 300, err), text(q.question, 450, err), text(q.explanation, 650, err)),
+      options: [], correct: -1,
+    } : choice(q, err)),
     explanation: text(q.explanation, 650, err),
   }))
-  if (new Set(cards.map((q) => q.question)).size !== cards.length) throw err
+  if (new Set(cards.map((q) => q.formula?.target ?? q.question)).size !== cards.length) throw err
   return { cards, cursor: 0, phase: 'read', legacy }
 }
 export function parsePlan(raw: string): Outline {

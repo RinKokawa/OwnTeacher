@@ -3,9 +3,15 @@ const DAY = 86400000
 const days = [1, 3, 7, 14, 30, 60]
 export function record(card: Card, choice: number, now = Date.now()): Memory {
   if (!Number.isInteger(choice) || !card.options[choice]) throw new Error('选项无效')
+  return outcome(card, choice, choice === card.correct, now)
+}
+export function recordFormula(card: Card, independent: boolean, now = Date.now()): Memory {
+  return outcome(card, null, independent, now)
+}
+function outcome(card: Card, choice: number | null, ok: boolean, now: number): Memory {
   const old = card.memory
-  const ok = choice === card.correct
-  const streak = ok ? (old?.streak ?? 0) + 1 : 0
+  const previous = choice === null && old?.choice !== null ? 0 : old?.streak ?? 0
+  const streak = ok ? previous + 1 : 0
   const mistakes = card.options.map((_, i) =>
     (old?.mistakes?.[i] ?? (old?.choice === i && i !== card.correct ? 1 : 0)) +
     (!ok && choice === i ? 1 : 0))

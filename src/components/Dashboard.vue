@@ -47,7 +47,7 @@ const focus = computed(() => {
     const title = w.reviewCard?.title ?? first.card.title
     return {
       kind: 'review',
-      context: w.review?.answered
+      context: w.review?.catchUp ? 'LaTeX 手写补练' : w.review?.answered
         ? '间隔复习 · 答题解析'
         : '间隔复习 · ' + w.daily.due.length + ' 题待复习',
       title,
