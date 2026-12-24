@@ -80,7 +80,7 @@ function submit() {
       <template v-if="w.screen === 'goal'">
         <img class="illustration small" src="/reading.svg" alt="" />
         <h1>你想学什么？</h1>
-        <p class="lead">先做几道选择和简答题，我会根据你的回答调整问题和课程。</p>
+        <p class="lead">可以先聊聊学习需求，也可以直接开始小测。</p>
         <textarea
           v-model="w.draft.goal"
           autofocus
@@ -89,8 +89,16 @@ function submit() {
           :disabled="w.planning"
           placeholder="我想学会…"
           @keydown.ctrl.enter.prevent="submit"
-          @input="w.planError = ''"
+          @input="w.resetInterview"
         />
+        <div v-if="w.interview.length" class="interview">
+          <strong>学习访谈 · 选填</strong>
+          <p>回答会保存在本课档案，随教学请求发送给助教。请勿填写敏感信息。</p>
+          <label v-for="q in w.interview" :key="q.question">
+            {{ q.question }}
+            <textarea v-model="q.answer" maxlength="240" :disabled="w.planning" placeholder="可以留空" />
+          </label>
+        </div>
       </template>
       <template v-else-if="w.activeQuestion">
         <div class="question-top">
@@ -157,7 +165,7 @@ function submit() {
       <p class="helper" v-else-if="!w.connected">请在桌面版连接已登录的助教后开始小测。</p>
       <div v-if="w.planning" class="working" role="status">
         <LoaderCircle class="spin" :size="17" />{{
-          w.screen === 'goal' ? '正在根据目标准备小测…' : '正在分析回答，安排课程…'
+          w.interviewing ? '正在准备访谈…' : w.screen === 'goal' ? '正在根据目标准备小测…' : '正在分析回答，安排课程…'
         }}
         <button type="button" @click="cancel(w.draftId)">
           <Square :size="11" fill="currentColor" />停止
@@ -165,8 +173,10 @@ function submit() {
       </div>
       <div v-else-if="w.screen === 'goal'" class="row actions">
         <button class="outline" type="button" @click="back"><ArrowLeft :size="16" />返回</button>
+        <button v-if="!w.interview.length" type="button" class="outline"
+          :disabled="!w.connected || !w.draft.goal.trim()" @click="w.beginInterview">先聊聊需求</button>
         <button class="primary" :disabled="!w.connected || !w.draft.goal.trim()">
-          {{ w.planError ? '重试' : '开始小测' }}<ArrowRight :size="16" />
+          开始小测<ArrowRight :size="16" />
         </button>
       </div>
       <div v-else class="question-actions">
@@ -194,3 +204,9 @@ function submit() {
     </form>
   </section>
 </template>
+<style scoped>
+.interview { margin: 18px 0; text-align: left; font-size: 14px; line-height: 1.6; }
+.interview p { color: #696963; font-size: 13px; }
+.interview label { display: block; margin-top: 12px; }
+.interview textarea { height: 64px; margin-top: 5px; padding: 8px 12px; }
+</style>

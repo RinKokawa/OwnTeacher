@@ -38,7 +38,7 @@ import ProviderIcon from './ProviderIcon.vue'
 const props = defineProps<{ w: Workspace; left: boolean; right: boolean }>()
 const w = props.w
 const side = defineModel<'chat' | 'notes'>('side', { required: true })
-defineEmits<{ show: [name: string, item?: Lesson, source?: MouseEvent] }>()
+defineEmits<{ coach: []; show: [name: string, item?: Lesson, source?: MouseEvent] }>()
 const c = computed(() => w.course!)
 // Disclosure is local to the sidebar. Selecting a lesson would also end a due review.
 const expanded = reactive(new Set<string>(w.overview ? [] : [w.currentId]))
@@ -214,7 +214,7 @@ function write(e: Event) {
     <Dashboard v-if="w.overview" :w="w" @search="$emit('show', 'search')" />
     <main v-show="!w.overview" class="viewer" ref="viewer">
       <article>
-        <Learning :w="w" @settings="$emit('show', 'settings')" @top="viewer?.scrollTo(0, 0)" />
+        <Learning :w="w" @coach="modes[w.unitKey] = false; $emit('coach')" @settings="$emit('show', 'settings')" @top="viewer?.scrollTo(0, 0)" />
         <div v-if="files.length" class="experiments">
           <h3>交互实验</h3>
           <button class="outline" v-for="(m, i) in files" :key="i" @click="view(m.html!)">

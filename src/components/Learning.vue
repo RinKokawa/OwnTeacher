@@ -17,8 +17,9 @@ import { cancel } from '../api'
 import { dateLabel } from '../schedule'
 import type { Workspace } from '../workspace'
 import Guide from './Guide.vue'
+import LearnerProfile from './LearnerProfile.vue'
 const { w } = defineProps<{ w: Workspace }>()
-const emit = defineEmits<{ settings: []; top: [] }>()
+const emit = defineEmits<{ settings: []; top: []; coach: [] }>()
 const c = computed(() => w.course!)
 const u = computed(() => w.unit!)
 const pending = computed(() => w.pending[c.value.id])
@@ -74,6 +75,17 @@ watch(feedback, async (yes) => {
     explanation.value?.scrollIntoView({ block: 'nearest' })
   }
 })
+const explanationDraft = ref('')
+watch(card, () => { explanationDraft.value = '' })
+function coach(instruction: string) {
+  const point = card.value
+  if (!point || !w.connected || pending.value) return
+  emit('coach')
+  const mistake = feedback.value && point.memory && point.memory.choice !== point.correct
+    ? '我在「' + point.question + '」误选了「' + point.options[point.memory.choice] + '」。' : ''
+  void w.run('chat', '关于「' + point.title + '」，' + mistake + instruction)
+  explanationDraft.value = ''
+}
 function addMaterial(e: Event) {
   u.value.material = (e.target as HTMLTextAreaElement).value
   void w.commit(c.value)
@@ -134,6 +146,7 @@ function today() {
         <RotateCcw :size="14" />有 {{ w.daily.due.length }} 道题可以复习了 <ArrowRight :size="13" />
       </button>
     </div>
+    <LearnerProfile v-if="phase !== 'quiz'" :key="c.id" :course="c" :w="w" />
     <section class="reveal" :key="viewKey">
       <template v-if="phase === 'guide'">
         <div class="eyebrow">
@@ -293,6 +306,18 @@ function today() {
             </div>
           </template>
         </template>
+        <div v-if="card && (feedback || phase === 'read')" class="coaching">
+          <template v-if="w.connected">
+            <button class="outline" :disabled="!!pending" @click="coach('没听懂，请换个例子解释，指出可能的误区，再提一个前置知识检查问题。')">换个方式讲</button>
+            <button v-if="feedback" class="outline" :disabled="!!pending" @click="coach('请根据这道题换一个情境再出一道类似的题，先不要给答案，等我作答后再评讲：' + card.question)">再出一道类似的题</button>
+            <details :key="card.question">
+              <summary>让我讲给你听</summary>
+              <textarea v-model="explanationDraft" maxlength="1500" placeholder="试着用自己的话解释，举个例子…" />
+              <button class="outline" :disabled="!!pending || !explanationDraft.trim()" @click="coach('请点评我的复述，指出正确、遗漏或误解的地方，再追问一个应用问题。我的解释：' + explanationDraft.trim())">请助教点评</button>
+            </details>
+          </template>
+          <button v-else class="mini" @click="emit('settings')">连接助教，换个方式讲解或练习复述</button>
+        </div>
         <details v-if="phase !== 'quiz'" class="fold">
           <summary>学习资料</summary>
           <p v-if="u.material" class="excerpt">{{ u.material }}</p>
@@ -308,3 +333,9 @@ function today() {
     </section>
   </section>
 </template>
+<style scoped>
+.coaching { margin: 16px 0; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.coaching details[open] { width: 100%; }
+.coaching summary { cursor: pointer; font-size: 14px; }
+.coaching textarea { display: block; width: 100%; min-height: 92px; padding: 10px; margin: 10px 0; border: 1px solid #ddd; border-radius: 10px; }
+</style>

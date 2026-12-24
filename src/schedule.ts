@@ -6,8 +6,12 @@ export function record(card: Card, choice: number, now = Date.now()): Memory {
   const old = card.memory
   const ok = choice === card.correct
   const streak = ok ? (old?.streak ?? 0) + 1 : 0
+  const mistakes = card.options.map((_, i) =>
+    (old?.mistakes?.[i] ?? (old?.choice === i && i !== card.correct ? 1 : 0)) +
+    (!ok && choice === i ? 1 : 0))
   const delay = ok ? days[Math.min(streak - 1, days.length - 1)] * DAY : 600000
   return {
+    mistakes,
     choice,
     first: old?.first ?? now,
     last: now,

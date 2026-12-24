@@ -1,4 +1,5 @@
 import { computed, reactive, ref } from 'vue'
+import { learnerContext, parseInterview, profileOf, type Interview } from './adaptive'
 import * as api from './api'
 import { schedule, nextTopic, record } from './schedule'
 import type { Review } from './schedule'
@@ -54,6 +55,26 @@ export function useWorkspace() {
   const notes = reactive<Record<string, string>>({})
   const busy = ref(0)
   const draft = ref(newGoal())
+  const interview = ref<Interview>([])
+  const interviewing = ref(false)
+  const draftProfile = computed(() => profileOf(interview.value))
+  function resetInterview() {
+    interview.value = []
+    planError.value = ''
+  }
+  async function beginInterview() {
+    const goal = draft.value.goal.trim()
+    if (!goal || planning.value || !connected.value || screen.value !== 'goal') return
+    resetAssessment()
+    interviewing.value = planning.value = true
+    try {
+      interview.value = parseInterview(await api.ask({ ...selection.value, goal, id: draftId.value, task: 'interview' }))
+    } catch (e) {
+      planError.value = String(e)
+    } finally {
+      interviewing.value = planning.value = false
+    }
+  }
   const plan = ref<Outline>({ title: '', level: '', units: [] })
   const responses = ref<Response[]>([])
   const questionIndex = ref(0)
@@ -258,6 +279,7 @@ export function useWorkspace() {
   function newCourse() {
     if (planning.value || starting.value) return
     resetAssessment()
+    resetInterview()
     draft.value = newGoal()
     screen.value = 'goal'
   }
@@ -278,7 +300,7 @@ export function useWorkspace() {
     resetAssessment()
     planning.value = true
     try {
-      const raw = await api.ask({ ...selection.value, goal, id: draftId.value, task: 'assess' })
+      const raw = await api.ask({ ...selection.value, goal, id: draftId.value, task: 'assess', context: learnerContext(draftProfile.value) })
       responses.value = parseQuestions(raw)
       screen.value = 'assess'
     } catch (e) {
@@ -306,6 +328,7 @@ export function useWorkspace() {
         ...selection.value,
         id: draftId.value,
         task: 'plan',
+        context: learnerContext(draftProfile.value),
         goal: draft.value.goal.trim(),
         responses: responses.value.map((r) => ({
           question: r.question,
@@ -332,11 +355,13 @@ export function useWorkspace() {
     starting.value = true
     try {
       const item = createCourse(draftId.value, plan.value, draft.value)
+      item.profile = draftProfile.value
       if (!(await commit(item))) return
       notes[item.id] = ''
       lessons.value.unshift(item)
       select(item)
       resetAssessment()
+      resetInterview()
       draft.value = newGoal()
       // Open the external study guide first.
     } finally {
@@ -397,7 +422,7 @@ export function useWorkspace() {
       if (task !== 'teach' && question.trim())
         item.messages.push({ role: 'user', text: question.trim(), unit: index })
       if (!(await commit(item))) throw Error('未能保存课程，已暂停请求。')
-      const raw = await api.ask({ ...agent, id, task, unit: index })
+      const raw = await api.ask({ ...agent, id, task, unit: index, context: learnerContext(item.profile, item) })
       if (task === 'teach') {
         const unit = item.units[index]
         unit.learning = parseCards(raw, !!unit.body)
@@ -481,6 +506,10 @@ export function useWorkspace() {
     collect,
     retrySave,
     newCourse,
+    interview,
+    interviewing,
+    beginInterview,
+    resetInterview,
     beginAssessment,
     responses,
     questionIndex,

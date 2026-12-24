@@ -9,7 +9,7 @@ export const engineNames = {
 }
 export type Selection = { provider: Engine; model: string }
 export type StudyTask = 'teach' | 'chat' | 'lab'
-export type Task = 'assess' | 'plan' | StudyTask
+export type Task = 'interview' | 'assess' | 'plan' | StudyTask
 export type Response = {
   question: string
   answer: string | null
@@ -19,6 +19,7 @@ export type Response = {
   extra?: boolean
 }
 export type Memory = {
+  mistakes?: number[]
   due: number
   last: number
   streak: number
@@ -35,6 +36,7 @@ export type Card = {
   correct: number
   explanation: string
   memory?: Memory
+  adjustment?: 'added' | 'declined'
 }
 export type Learning = {
   cards: Card[]
@@ -66,6 +68,7 @@ export type Unit = {
 export type Outline = { title: string; level: string; units: Unit[] }
 export type Goal = { goal: string }
 export type Lesson = Outline & {
+  profile?: import('./adaptive').Profile
   id: string
   subject: string
   kind: string

@@ -33,6 +33,8 @@ pub struct Lesson {
     pub goal: String,
     #[serde(default)]
     pub level: String,
+    #[serde(default, skip_serializing_if = "serde_json::Value::is_null")]
+    pub profile: serde_json::Value,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -213,6 +215,7 @@ mod tests {
             current: 0,
             goal: String::new(),
             level: String::new(),
+            profile: serde_json::Value::Null,
             messages: vec![Message {
                 role: "assistant".into(),
                 text: "独立课堂".into(),
@@ -225,6 +228,7 @@ mod tests {
         let mut b = Lesson {
             id: Uuid::new_v4().to_string(),
             updated: 2,
+            profile: serde_json::json!({"version":1,"preference":"举例","interview":[]}),
             ..a.clone()
         };
         b.messages.clear();

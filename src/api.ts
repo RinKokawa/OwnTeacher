@@ -36,6 +36,7 @@ export const ask = (
   request: Selection & {
     id: string
     task: Task
+    context?: string
     unit?: number
     responses?: Response[]
   } & Partial<Goal>,

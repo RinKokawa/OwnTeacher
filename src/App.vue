@@ -194,6 +194,7 @@ onUnmounted(() => window.removeEventListener('keydown', shortcuts))
       :w="w"
       :left="left"
       :right="right"
+      @coach="right = true; side = 'chat'"
       v-model:side="side"
       :inert="!!modal"
       @show="show"
