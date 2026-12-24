@@ -277,7 +277,7 @@ function write(e: Event) {
               设计交互实验<ArrowUpRight :size="14" />
             </button>
           </div>
-          <div v-for="(m, i) in messages" :key="i" class="message" :class="m.role">
+          <div v-for="(m, i) in messages" :key="i" class="message" :class="{ 'user-message': m.role === 'user' }">
             <template v-if="m.role === 'assistant'">
               <h4>
                 <ProviderIcon v-if="m.provider && engineNames[m.provider]" :name="m.provider" />{{
