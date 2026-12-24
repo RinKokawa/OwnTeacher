@@ -1,0 +1,76 @@
+name: Windows CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Test and package · Windows x64
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      CARGO_TERM_COLOR: always
+      NPM_CONFIG_REPLACE_REGISTRY_HOST: always
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - name: Select Rust MSVC toolchain
+        run: |
+          rustup toolchain install 1.95.0-x86_64-pc-windows-msvc --profile minimal
+          rustup default 1.95.0-x86_64-pc-windows-msvc
+          rustc -V
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            src-tauri/target/debug/deps
+            src-tauri/target/release/deps
+          key: ${{ runner.os }}-msvc-1.95-${{ hashFiles('src-tauri/Cargo.lock', 'src-tauri/Cargo.toml') }}
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Frontend tests
+        run: npm test
+      - name: Rust tests
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - name: Type-check, build and package NSIS
+        run: npm run installer
+      - name: Prepare verified artifacts
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") { throw 'Tag and version differ' }
+          $release = 'src-tauri/target/release'
+          if ((Get-Item "$release/ownteacher.exe").VersionInfo.ProductVersion -ne $version) { throw 'Executable version mismatch' }
+          New-Item -ItemType Directory -Path artifacts | Out-Null
+          Copy-Item "$release/bundle/nsis/OwnTeacher_${version}_x64-setup.exe" "artifacts/OwnTeacher-$version-x64-setup.exe"
+          Copy-Item "$release/ownteacher.exe" "artifacts/OwnTeacher-$version-x64-portable.exe"
+          Get-ChildItem artifacts/*.exe | Sort-Object Name | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($_.Name)"
+          } | Set-Content artifacts/SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: OwnTeacher-windows-x64
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14
