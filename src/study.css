@@ -242,7 +242,7 @@
   height: 13px;
 }
 .chapters .current svg {
-  color: var(--accent);
+  color: var(--accent-text);
   fill: var(--accent-bg);
 }
 .viewer {
@@ -339,7 +339,7 @@ article h1 {
   min-width: 100%;
 }
 .math-inline .katex { font-size: 1.1em; }
-.math-example { color: var(--accent); }
+.math-example { color: var(--accent-text); }
 .math-fallback { overflow-wrap: anywhere; }
 .pick-list code, .prompt code, .assess h1 code,
 .prose code,

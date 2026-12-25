@@ -1,4 +1,4 @@
-# OwnTeacher 0.6.15
+# OwnTeacher 0.6.16
 
 **English** · [简体中文](README_zh.md)
 
@@ -35,7 +35,7 @@ The current interface is in **Simplified Chinese**. OwnTeacher uses Tauri 2, Vue
 - A backlog or recent errors can reduce the suggested daily load from three new segments to one or two. You can still continue.
 - The dashboard, saved exercises, and review scheduling work without a model. After review, resume your previous course.
 
-**Appearance.** Use the moon/sun button in the title bar to toggle dark and light mode. Settings → Appearance (设置 → 外观) also lets you follow the system theme (default). Choose a blue (default), green, purple, orange or rose accent independently of the light/dark mode. Both preferences are saved locally.
+**Appearance.** Use the moon/sun button in the title bar to toggle dark and light mode. Settings → Appearance (设置 → 外观) also lets you follow the system theme (default). Choose sky blue (default), green, purple, orange or rose, or customize the accent using the color picker or a six-digit HEX value. Both preferences are saved locally.
 
 **Course test.** Daily goals do not interrupt a chapter. Once all chapters are complete, open the last one to request a new paper from the selected tutor. It receives chapter objectives, per-skill performance, prior exercises and recent test outcomes to generate new applications, targeted practice and integrated tasks. Saved papers support offline grading and resume. Generating a replacement keeps past question prompts and formula targets for duplicate checks, not past grades. It does not change review intervals.
 

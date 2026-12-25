@@ -81,12 +81,12 @@
   --toast: #e9eae7;
 }
 
-[data-accent="blue"] { --accent-light: #285fad; --accent-dark: #93bdff; }
+[data-accent="blue"] { --accent-light: #38bdf8; --accent-dark: #38bdf8; }
 [data-accent="green"] { --accent-light: #47735f; --accent-dark: #98ceb1; }
 [data-accent="purple"] { --accent-light: #7047ab; --accent-dark: #c5a6ff; }
 [data-accent="orange"] { --accent-light: #995216; --accent-dark: #f7b579; }
 [data-accent="rose"] { --accent-light: #a33e69; --accent-dark: #f7a0c4; }
-:root { accent-color: var(--accent); }
+:root { --accent-text: var(--accent); accent-color: var(--accent-text); }
 
 :root[data-theme="dark"] :is(.illustration, .dash-cta img, .review-reminder img, .chat-empty img),
 :root[data-theme="dark"] .brand img {

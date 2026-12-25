@@ -14,9 +14,18 @@ import { desktop, modelList } from '../api'
 import { engines, engineNames, type Engine } from '../model'
 import type { Workspace } from '../workspace'
 import ProviderIcon from './ProviderIcon.vue'
-import { theme, themes, setTheme, accent, accents, setAccent } from '../theme'
+import { theme, themes, setTheme, accent, accents, setAccent, customColor, setCustomColor } from '../theme'
+import { parseAccent } from '../accent'
 const props = defineProps<{ w: Workspace; settings?: boolean }>()
 const emit = defineEmits<{ done: [] }>()
+const hex = ref(customColor.value.toUpperCase())
+function pickColor(value: string) {
+  if (setCustomColor(value)) hex.value = customColor.value.toUpperCase()
+}
+function finishHex() {
+  if (parseAccent(hex.value)) pickColor(hex.value)
+  else hex.value = customColor.value.toUpperCase()
+}
 const selected = ref(props.w.selection.provider)
 const picks = ref<Record<Engine, string>>({
   qwen: '',
@@ -92,12 +101,23 @@ function confirm() {
     <div v-if="settings" class="accent-picker">
       <strong>主题色</strong>
       <div role="group" aria-label="主题色">
-        <small>{{ accents[accent] }}</small>
+        <small>{{ accent === 'custom' ? '自定义' : accents[accent] }}</small>
         <button v-for="(label, value) in accents" :key="value" :title="label" :aria-label="label"
           :data-accent="value" :aria-pressed="accent === value" @click="setAccent(value)">
           <Check v-if="accent === value" :size="15" :stroke-width="3" />
         </button>
       </div>
+    </div>
+    <div v-if="settings" class="custom-accent">
+      <button :aria-pressed="accent === 'custom'" @click="pickColor(customColor)">
+        <Check v-if="accent === 'custom'" :size="14" />自定义颜色
+      </button>
+      <input type="color" aria-label="选择自定义颜色" title="打开取色器" :value="customColor"
+        @input="pickColor(($event.target as HTMLInputElement).value)" />
+      <input class="hex" aria-label="HEX 色值" placeholder="#38BDF8" maxlength="7" spellcheck="false"
+        :value="hex" :aria-invalid="!parseAccent(hex)"
+        @input="hex = ($event.target as HTMLInputElement).value; if (parseAccent(hex)) setCustomColor(hex)"
+        @change="finishHex" @keydown.enter.prevent="finishHex" />
     </div>
     <div class="labels">
       <strong>Harness</strong
@@ -197,6 +217,17 @@ function confirm() {
   background: var(--accent-light); color: var(--canvas);
 }
 :global(html[data-theme="dark"] .accent-picker button) { background: var(--accent-dark); }
+.accent-picker button[data-accent=blue] { color: #102d40; }
+.custom-accent { display: flex; gap: 10px; align-items: center; justify-content: flex-end; margin: -6px 0 20px; }
+.custom-accent button { font-size: 13px; color: var(--secondary); }
+.custom-accent button[aria-pressed=true] { color: var(--accent-text); }
+.custom-accent input { height: 32px; border: 1px solid var(--border); border-radius: 7px; }
+.custom-accent input[type=color] { width: 40px; padding: 2px; cursor: pointer; }
+.custom-accent input[type=color]::-webkit-color-swatch-wrapper { padding: 1px; }
+.custom-accent input[type=color]::-webkit-color-swatch { border: none; border-radius: 4px; }
+.custom-accent .hex { width: 98px; padding: 0 10px; font: 14px Consolas, monospace; }
+.custom-accent input:focus-visible { border-color: var(--accent-text); }
+.custom-accent input[aria-invalid=true] { border-color: var(--danger); }
 .accent-picker button[aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: 2px; }
 .accent-picker button:focus-visible { box-shadow: 0 0 0 5px var(--border-hover); }
 .accent-picker, .appearance { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 20px; }

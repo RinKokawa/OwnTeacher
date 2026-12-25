@@ -3,7 +3,7 @@
   flex: 1;
   overflow: hidden;
   container-type: inline-size;
-  --sage: var(--accent);
+  --sage: var(--accent-text);
   font-variant-numeric: tabular-nums;
 }
 .dash-content {
@@ -224,7 +224,7 @@
   animation: rise 0.48s cubic-bezier(0.2, 0.76, 0.22, 1) backwards;
 }
 .today .dash-column i {
-  background: var(--sage);
+  background: var(--accent);
 }
 .dash-bars button:disabled i {
   background: var(--rule);
@@ -363,7 +363,7 @@
 .dash-track i {
   display: block;
   height: 100%;
-  background: var(--sage);
+  background: var(--accent);
   border-radius: inherit;
   transform-origin: left;
   animation: grow 0.48s 0.12s ease-out backwards;

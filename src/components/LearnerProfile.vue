@@ -47,7 +47,7 @@ function adjust(accept: boolean) {
 </template>
 <style scoped>
 .profile { margin: 12px 0 20px; font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; }
-section > strong { color: var(--accent); font-weight: 600; }
+section > strong { color: var(--accent-text); font-weight: 600; }
 section p { margin: 10px 0; }
 section, aside { margin-top: 12px; padding: 14px 18px; background: var(--highlight); border-radius: 12px; }
 textarea { margin-top: 6px; display: block; width: 100%; min-height: 65px; border: 1px solid var(--border); padding: 10px; border-radius: 8px; }
