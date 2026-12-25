@@ -169,6 +169,7 @@ pub enum Task {
     Assess,
     Plan,
     Teach,
+    Exam,
     Chat,
     Lab,
 }
@@ -417,6 +418,21 @@ level 分三项，每项用一句话，不超过 100 字。strengths 仅列有�
 {revision}本次小测记录：{responses}"))
 }
 
+fn exam_prompt(lesson: &Lesson, context: &str) -> Reply<String> {
+    let data: serde_json::Value = serde_json::from_str(context).map_err(|_| "试卷计划无效")?;
+    let slots = data["slots"].as_array().ok_or("缺少命题计划")?;
+    if slots.is_empty() || slots.len() > lesson.units.len() + 5 ||
+        !(0..lesson.units.len()).all(|i| lesson.progress.contains(&i)) {
+        return Err("请先完成课程并核对试卷计划".into());
+    }
+    Ok(format!(r#"{ROLE}
+为《{}》设计一整套全新结课试卷。目标：{}，起点：{}。
+按 slots 的顺序、题型和考点严格命制 {} 题，slot 从 1 开始，unit 是章节号。章节应用覆盖全课，针对训练根据 skills 中的错次、连对、典型误选及 lastTest 失分设计变式，综合实战融合多个已学知识点。已掌握的提高迁移难度，薄弱项考关键区别。不得超纲。avoid 仅用于避重，禁止复制旧题、仅替换数字变量或同义改写。不同题用不同情境、结构与问法，题干独立清晰，不要透露答案、解法或提示。
+latex 必须让学生手写，target 是新的可由 KaTeX 渲染的单行公式源码，不加定界符，界面会展示目标排版。题干描述情境而非直接给源码。choice 给 3 或 4 个不同的可行选项，唯一正确，correct 为从 0 开始的整数，位置要变化。解析指出理由和易错点。逐题核对题意、答案与解析一致。只输出合法 JSON，反斜杠双写，禁止 Markdown 围栏。字段示例（勿复用）：
+{{"questions":[{{"slot":1,"question":"场景与要求","target":"\\frac{{a}}{{b}}","explanation":"解析"}},{{"slot":2,"question":"应用问题","options":["甲","乙","丙"],"correct":1,"explanation":"解析"}}]}}
+课程数据：{context}"#, lesson.title, lesson.goal, lesson.level, slots.len()))
+}
+
 const DRILL: &str = r#"
 如果要出题（包括小试、反问练习、学生要求练习），不要在正文写题目或答案，只在最后另起一行附一张互动卡，格式如下，二选一：
 ```practice
@@ -483,7 +499,7 @@ fn prompt(lesson: &Lesson, task: &Task, index: usize, handwriting: bool) -> Repl
             out.push_str("针对最后一个学生问题进行简明 Markdown 讲解，用具体例子引导思考。需要生成可运行的实验时，提醒学生开启输入区的实验模式。");
             out.push_str(DRILL);
         }
-        Task::Interview | Task::Assess | Task::Plan=>return Err("无效的任务".into())
+        Task::Interview | Task::Assess | Task::Plan | Task::Exam=>return Err("无效的任务".into())
     }
     out.push_str(&format!(
         "\n本节讲义摘录：{}\n以下是本节最近的对话。\n",
@@ -533,6 +549,8 @@ impl Jobs {
         }
         let input = if matches!(request.task, Task::Interview | Task::Assess | Task::Plan) {
             onboarding_prompt(&request)?
+        } else if request.task == Task::Exam {
+            exam_prompt(&db.get(&id)?, &request.context)?
         } else {
             let lesson = db.get(&id)?;
             let content = lesson_prompt(&lesson, &request.task, request.unit, request.handwriting, request.drill)?;
@@ -781,6 +799,12 @@ mod tests {
         assert!(!request.contains("turn-18") && !request.contains("turn-00"));
         assert!(request.contains("```practice"));
         let mut lesson = lesson;
+        let plan = r#"{"slots":[{"slot":1,"focus":"嵌套"}]}"#;
+        lesson.progress.clear();
+        assert!(exam_prompt(&lesson, plan).is_err());
+        lesson.progress = (0..lesson.units.len()).collect();
+        let paper = exam_prompt(&lesson, plan).unwrap();
+        assert!(paper.contains("嵌套") && !paper.contains("turn-19"));
         lesson.messages[19].role = "assistant".into();
         assert!(lesson_prompt(&lesson, &Task::Chat, 0, false, None).is_err());
         assert!(lesson_prompt(&lesson, &Task::Chat, 1, false, Some(19)).is_err());

@@ -228,7 +228,7 @@ function today() {
         </button>
       </template>
       <template v-else-if="learn && card">
-        <CourseExam v-if="completedCourse" :course="c" @save="w.commit(c)" @top="emit('top')" />
+        <CourseExam v-if="completedCourse" :course="c" :w="w" @settings="emit('settings')" @save="w.commit(c)" @top="emit('top')" />
         <template v-else-if="!w.review && phase === 'done'">
           <div class="finish-title">
             <CheckCircle2 :size="25" />第 {{ w.chapter + 1 }} 节已完成 · 全课 {{ c.progress.length }} / {{ c.units.length }} 节

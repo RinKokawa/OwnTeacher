@@ -1,4 +1,4 @@
-# OwnTeacher 0.6.10
+# OwnTeacher 0.6.11
 
 **English** · [简体中文](README_zh.md)
 
@@ -35,7 +35,7 @@ The current interface is in **Simplified Chinese**. OwnTeacher uses Tauri 2, Vue
 - A backlog or recent errors can reduce the suggested daily load from three new segments to one or two. You can still continue.
 - The dashboard, saved exercises, and review scheduling work without a model. After review, resume your previous course.
 
-**Course test.** Daily goals do not interrupt a chapter. Once all chapters are complete, open the last one for an offline test drawn from the course exercises, one per chapter. Save and resume, submit for feedback, or retake with different questions. Retaking replaces the last result without changing the review schedule.
+**Course test.** Daily goals do not interrupt a chapter. Once all chapters are complete, open the last one to request a new paper from the selected tutor. It receives chapter objectives, per-skill performance, prior exercises and recent test outcomes to generate new applications, targeted practice and integrated tasks. Saved papers support offline grading and resume. Generating a replacement keeps past question prompts and formula targets for duplicate checks, not past grades. It does not change review intervals.
 
 **Quick practice.** Answer a question directly below a tutor reply. Click 出一道题 on an older explanation to generate a card. Formula and multiple-choice answers are checked locally and saved with the conversation, without changing scheduled reviews.
 

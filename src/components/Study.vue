@@ -313,7 +313,7 @@ function write(e: Event) {
               <Play :size="13" />查看实验
             </button>
           </div>
-          <p v-if="chatPending" class="status">
+          <p v-if="chatPending && chatPending !== 'exam'" class="status">
             <LoaderCircle class="spin" :size="14" />{{
               pending === 'lab'
                 ? '正在设计实验…'

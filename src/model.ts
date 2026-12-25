@@ -11,7 +11,7 @@ export const engineNames = {
 }
 export type Selection = { provider: Engine; model: string }
 export type StudyTask = 'teach' | 'chat' | 'lab'
-export type Task = 'interview' | 'assess' | 'plan' | StudyTask
+export type Task = 'exam' | 'interview' | 'assess' | 'plan' | StudyTask
 export type Response = {
   question: string
   answer: string | null

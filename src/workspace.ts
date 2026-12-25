@@ -17,6 +17,7 @@ import {
   parsePlan,
   engines,
 } from './model'
+import { examPlan, examContext, parseExam } from './exam'
 import type { Lesson, Selection, Engine, Outline, StudyTask, Message, Response } from './model'
 
 export function useWorkspace() {
@@ -52,7 +53,8 @@ export function useWorkspace() {
   const connected = computed(
     () => api.desktop && available.value.includes(selection.value.provider),
   )
-  const pending = reactive<Record<string, StudyTask | undefined>>({})
+  const pending = reactive<Record<string, StudyTask | 'exam' | undefined>>({})
+  const examError = reactive<Record<string, string | undefined>>({})
   const generating = reactive<Record<string, Message | undefined>>({})
   const failures = reactive<Record<string, { task: StudyTask; text: string } | undefined>>({})
   const notes = reactive<Record<string, string>>({})
@@ -452,6 +454,28 @@ export function useWorkspace() {
   }
 
   const unitKey = computed(() => currentId.value + '-' + chapter.value)
+  async function generateExam(item: Lesson) {
+    const id = item.id
+    if (pending[id] || !connected.value) return false
+    const agent = { ...selection.value }
+    pending[id] = 'exam'
+    examError[id] = undefined
+    try {
+      if (!(await commit(item))) throw Error('课程未保存，已暂停出卷。')
+      const plan = examPlan(item)
+      const raw = await api.ask({ ...agent, id, task: 'exam', context: examContext(item, plan) })
+      const paper = parseExam(raw, item, plan)
+      item.exam = paper
+      if (!(await commit(item))) throw Error('试卷已生成但未保存，请重试保存。')
+      if (currentId.value !== id || overview.value) toast('「' + item.title + '」试卷已生成')
+      return true
+    } catch (error) {
+      examError[id] = String(error)
+      return false
+    } finally {
+      pending[id] = undefined
+    }
+  }
   async function run(task: StudyTask, question = '', source?: Message) {
     const item = course.value!
     const id = item.id,
@@ -540,6 +564,8 @@ export function useWorkspace() {
     connected,
     selection,
     pending,
+    generateExam,
+    examError,
     generating,
     failures,
     notes,

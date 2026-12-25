@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
-import { answered, makeExam, passed } from '../exam'
+import { answered, examPlan, passed } from '../exam'
+import type { Workspace } from '../workspace'
+import { cancel } from '../api'
 import type { Lesson } from '../model'
 import { typeset } from '../latex'
 import { formulaFeedback } from '../formulaFeedback'
 import { inlineMarkdown } from '../render'
 
-const { course } = defineProps<{ course: Lesson }>()
-const emit = defineEmits<{ save: []; top: [] }>()
+const { course, w } = defineProps<{ course: Lesson; w: Workspace }>()
+const emit = defineEmits<{ save: []; top: []; settings: [] }>()
+const plan = computed(() => examPlan(course))
+const targets = computed(() => plan.value.filter(s => s.section === '针对训练'))
+const pending = computed(() => w.pending[course.id])
 const exam = computed(() => course.exam)
 const question = computed(() => exam.value?.questions[exam.value.cursor])
 const open = ref(false)
@@ -17,10 +22,11 @@ function update() {
   emit('save')
   nextTick(() => emit('top'))
 }
-function start(retry = false) {
-  if (!exam.value || retry || exam.value.questions.length !== course.units.length) course.exam = makeExam(course)
-  open.value = true
-  update()
+async function generate() {
+  if (await w.generateExam(course)) {
+    open.value = true
+    nextTick(() => emit('top'))
+  }
 }
 function move(delta: number) {
   const test = exam.value
@@ -40,18 +46,33 @@ function move(delta: number) {
     <template v-if="!open">
       <div class="finish-title">全部 {{ course.units.length }} 节已学完</div>
       <h1>{{ course.title }}</h1>
-      <p class="focus">综合测试 · 每节抽取 1 道已学练习，共 {{ course.units.length }} 题。交卷后统一评分，不影响复习计划。</p>
-      <template v-if="course.units.every(u => u.learning?.cards.length)">
-        <p v-if="exam && exam.questions.length === course.units.length">
+      <template v-if="exam">
+        <p class="focus">{{ exam.chapterCount ? '个性化综合测试' : '旧版练习卷' }} ·
           {{ exam.submitted ? `上次答对 ${score} / ${exam.questions.length} 题` : `已作答 ${exam.questions.filter(answered).length} / ${exam.questions.length} 题` }}
         </p>
-        <button class="primary study-cta" @click="start()">{{ !exam || exam.questions.length !== course.units.length ? '开始综合测试' : exam.submitted ? '查看测试结果' : '继续综合测试' }}</button>
+        <button class="outline" :disabled="pending === 'exam'" @click="open = true; emit('top')">
+          {{ exam.submitted ? '查看测试结果' : '继续综合测试' }}
+        </button>
       </template>
-      <p v-else>部分旧章节还没有练习题，请先在这些章节生成练习。</p>
+      <template v-if="!exam || exam.submitted || !exam.chapterCount || exam.chapterCount !== course.units.length">
+        <h2>个性化综合测试 · {{ plan.length }} 道新题</h2>
+        <p class="focus">章节应用 {{ course.units.length }} 题 · 针对训练 {{ targets.length }} 题 · 综合实战 2 题</p>
+        <p v-if="targets.length" class="focus">本次重点：{{ targets.map(s => s.focus).join('、') }}。</p>
+        <p class="focus">助教根据全课知识点和作答记录重新命题。交卷后统一评分，不影响复习计划。</p>
+        <p v-if="exam" class="focus">新卷生成成功后将替换当前试卷及成绩。</p>
+        <div v-if="pending === 'exam'" class="study-actions" role="status">
+          正在生成并检查新试卷… <button class="mini" @click="cancel(course.id)">停止</button>
+        </div>
+        <button v-else-if="!w.connected" class="outline study-cta" @click="emit('settings')">连接助教出卷</button>
+        <button v-else class="primary study-cta" :disabled="!!pending" @click="generate">
+          {{ w.examError[course.id] ? '重新生成试卷' : exam ? '生成全新试卷' : '生成试卷并开始测试' }}
+        </button>
+        <p v-if="w.examError[course.id]" role="alert" class="error">{{ w.examError[course.id] }}</p>
+      </template>
     </template>
     <template v-else-if="exam && question">
       <template v-if="!exam.submitted">
-        <div class="chapter-label">综合测试 · 第 {{ exam.cursor + 1 }} / {{ exam.questions.length }} 题 · {{ course.units[question.unit].title }}</div>
+        <div class="chapter-label">综合测试 · 第 {{ exam.cursor + 1 }} / {{ exam.questions.length }} 题 · {{ question.section || course.units[question.unit].title }}</div>
         <h2 class="prompt" v-html="inlineMarkdown(question.prompt)" />
         <div v-if="question.target" :key="exam.cursor">
           <div class="pair">
@@ -86,15 +107,14 @@ function move(delta: number) {
           </div>
         </details>
         <div class="study-actions">
-          <button class="primary" @click="start(true)">换一组题重测</button>
-          <small>重测将替换本次成绩</small>
-          <button class="outline" @click="open = false; emit('top')">返回课程</button>
+          <button class="primary" @click="open = false; emit('top')">返回课程与重测安排</button>
         </div>
       </template>
     </template>
   </section>
 </template>
 <style scoped>
+.exam h2 {margin: 22px 0 12px; font-size: 19px}
 .pair {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr)); gap:12px; margin:20px 0}
 .pair > div {padding:14px; background:var(--soft); border-radius:12px; font-size:14px; overflow:auto}
 .pair :deep(.katex-display) {width:max-content; min-width:100%}
