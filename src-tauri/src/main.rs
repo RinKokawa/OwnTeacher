@@ -4,6 +4,7 @@ mod harness;
 mod links;
 mod search;
 mod storage;
+mod updates;
 use harness::{Engine, Jobs};
 use storage::{Lesson, Library, Reply};
 use tauri::{Manager, State};
@@ -110,6 +111,23 @@ async fn list_models(
 }
 
 #[tauri::command]
+async fn check_updates(access: State<'_, Access>, key: String) -> Reply<Vec<updates::Report>> {
+    access.verify(&key)?;
+    updates::check().await
+}
+
+#[tauri::command]
+fn open_release(
+    access: State<'_, Access>,
+    key: String,
+    source: updates::Source,
+    tag: String,
+) -> Reply<()> {
+    access.verify(&key)?;
+    links::launch(source.page(&tag)?)
+}
+
+#[tauri::command]
 async fn search_materials(
     access: State<'_, Access>,
     key: String,
@@ -203,6 +221,8 @@ fn main() {
             open_resource,
             open_material,
             search_materials,
+            check_updates,
+            open_release,
             window_action,
             cancel
         ])

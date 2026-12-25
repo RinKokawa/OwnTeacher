@@ -1,4 +1,4 @@
-# OwnTeacher 0.6.17
+# OwnTeacher 0.7.0
 
 **English** · [简体中文](README_zh.md)
 
@@ -11,6 +11,8 @@ OwnTeacher is a Windows desktop app that turns a learning goal into a course usi
 ## Get started
 
 The current interface is in **Simplified Chinese**. OwnTeacher uses Tauri 2, Vue 3, TypeScript, Rust, and the system WebView2 runtime.
+
+The desktop app checks the public [GitHub](https://github.com/RinKokawa/OwnTeacher/releases) and [Gitee](https://gitee.com/rinkokawa/own-teacher/releases) release feeds in parallel on startup. Use **设置 → 检查更新** to retry. Only stable releases count, not Git tags or commits. Checks disclose the app version and normal network metadata, not course content. Updates open the selected repository in your browser; nothing is installed automatically.
 
 1. Download the **setup.exe** asset from [Releases](https://github.com/RinKokawa/OwnTeacher/releases/latest) to install for the current user, or run **portable.exe** directly. Close the old version before upgrading. Both editions use the same data directory by default. Do not run them side by side.
 2. Install and sign in to **pi, Codex, Claude Code, Qwen Code, or agy**. Make sure the CLI is on your `PATH`, then restart OwnTeacher. Choose an assistant under **选择助教**. Qwen Code and agy are under **更多 Harness**. Search for a model, enter an ID, or keep the CLI default.

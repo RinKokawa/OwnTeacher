@@ -769,6 +769,14 @@ small {
   justify-content: space-between;
   margin-bottom: 19px;
 }
+.update-settings {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  font-size: 14px;
+  color: var(--secondary);
+}
 .review-reminder {
   display: flex;
   align-items: center;

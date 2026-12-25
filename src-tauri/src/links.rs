@@ -47,7 +47,7 @@ pub fn open_saved(value: &str, saved: &serde_json::Value) -> Reply<()> {
     launch(crate::search::destination(value).ok_or("不支持该资料地址")?)
 }
 
-fn launch(url: Url) -> Reply<()> {
+pub(crate) fn launch(url: Url) -> Reply<()> {
     #[cfg(windows)]
     {
         use std::ptr::null;

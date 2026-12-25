@@ -20,6 +20,9 @@ import Planner from './components/Planner.vue'
 import Study from './components/Study.vue'
 import type { Lesson } from './model'
 import { desktop } from './api'
+import UpdateCheck from './components/UpdateCheck.vue'
+import { version } from '../package.json'
+const updates = ref<InstanceType<typeof UpdateCheck>>()
 const w = useWorkspace()
 const step = computed(() =>
   ['setup', 'goal', 'assess', 'plan'].indexOf(w.screen) === -1
@@ -253,6 +256,12 @@ onUnmounted(() => window.removeEventListener('keydown', shortcuts))
           </div>
         </template>
         <template v-else-if="modal === 'settings'">
+          <div v-if="desktop" class="update-settings">
+            <span>OwnTeacher v{{ version }}</span>
+            <button class="outline" :disabled="updates?.checking" @click="updates?.check()">
+              {{ updates?.checking ? '正在检查…' : '检查更新' }}
+            </button>
+          </div>
           <Setup :w="w" settings @done="modal = ''" />
           <p class="helper">
             课堂会话独立保存，agy
@@ -321,6 +330,7 @@ onUnmounted(() => window.removeEventListener('keydown', shortcuts))
         <p v-if="moveError" class="error" role="alert">{{ moveError }}</p>
       </section>
     </div>
+    <UpdateCheck v-if="desktop" ref="updates" :blocked="!!modal || w.screen === 'loading' || !!w.busy || !!w.review" />
     <button class="toast" v-if="w.saveError" @click="w.retrySave">{{ w.saveError }} · 重试</button>
     <span v-else-if="w.notice" class="toast"><Check :size="15" />{{ w.notice }}</span>
   </div>

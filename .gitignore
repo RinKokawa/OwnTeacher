@@ -5,6 +5,7 @@ src-tauri/gen/
 *.log
 /OwnTeacher.exe
 /OwnTeacher-*-setup.exe
+/release/
 /docs/*-backup.zip
 .DS_Store
 .vscode/

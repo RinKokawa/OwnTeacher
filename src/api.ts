@@ -10,6 +10,16 @@ function call<T>(command: string, params: object = {}) {
   const key = (window as Window & { __OWNTEACHER_KEY__?: string }).__OWNTEACHER_KEY__
   return invoke<T>(command, { key, ...params })
 }
+export type UpdateReport = {
+  source: 'GitHub' | 'Gitee'
+  release: { tag: string; notes: string } | null
+  error: string | null
+  newer: boolean
+}
+export const checkUpdates = () => call<UpdateReport[]>('check_updates')
+export const openRelease = (source: UpdateReport['source'], tag: string) =>
+  call<void>('open_release', { source, tag })
+
 export async function loadWorkspace(): Promise<Workspace> {
   if (desktop) return call('load_workspace')
   const lessons = Object.keys(localStorage)
