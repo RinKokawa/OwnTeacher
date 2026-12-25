@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { formulaFeedback } from '../formulaFeedback'
 import { matchesFormula, typeset, type FormulaTask } from '../latex'
 const { task } = defineProps<{ task: FormulaTask }>()
 const emit = defineEmits<{ answer: [input: string]; assist: [] }>()
@@ -14,7 +15,7 @@ function check() {
     return
   }
   emit('assist')
-  error.value = preview.value ? '还不一样。' + task.explanation : '语法还不完整，请检查括号、命令和上下标位置。'
+  error.value = formulaFeedback(input.value, task.target)
 }
 </script>
 <template>

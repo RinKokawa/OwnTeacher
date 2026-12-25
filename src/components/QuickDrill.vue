@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { formulaFeedback } from '../formulaFeedback'
 import { matchesFormula, typeset } from '../latex'
 import { inlineMarkdown } from '../render'
 import type { Drill } from '../model'
@@ -42,7 +43,8 @@ function check() {
     </div>
     <div v-if="checked" role="status" class="result">
       <strong>{{ correct ? '答对了' : drill.target ? '还不一致，修改后再检查' : '正确答案是 ' + String.fromCharCode(65 + drill.correct!) }}</strong>
-      <div v-html="inlineMarkdown(drill.explanation)" />
+      <div v-if="drill.target && !correct">{{ formulaFeedback(input, drill.target) }}</div>
+      <div v-else v-html="inlineMarkdown(drill.explanation)" />
       <button v-if="correct || drill.options" class="mini" @click="input = ''; emit('answer')">再做一次</button>
     </div>
   </section>

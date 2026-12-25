@@ -21,7 +21,7 @@ import { dateLabel } from '../schedule'
 import type { Workspace } from '../workspace'
 import Guide from './Guide.vue'
 import FormulaPractice from './FormulaPractice.vue'
-import { teachesLatex, typeset } from '../latex'
+import { normalizeFunctionGroups, teachesLatex, typeset } from '../latex'
 import LearnerProfile from './LearnerProfile.vue'
 const { w } = defineProps<{ w: Workspace }>()
 const emit = defineEmits<{ settings: []; top: []; coach: [] }>()
@@ -293,6 +293,10 @@ function today() {
               <FormulaPractice v-if="!feedback" :task="card.formula" @answer="w.respond" @assist="assist" />
               <div v-else class="prose">
                 <p>你的写法：<code>{{ card.formula.last }}</code></p>
+                <p v-if="card.formula.last && normalizeFunctionGroups(card.formula.last) !== card.formula.last">
+                  写法正确。函数的圆括号外不必再加花括号，省略后间距更自然：
+                  <code>{{ normalizeFunctionGroups(card.formula.last) }}</code>
+                </p>
                 <div class="math-display" v-html="typeset(card.formula.target)" />
               </div>
             </template>

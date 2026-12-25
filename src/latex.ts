@@ -26,7 +26,7 @@ export function unbox(input: string) {
 
 // Compare rendered structure, not a string of commands or algebraic equivalence.
 // HTML-only previews omit KaTeX's TeX source annotation.
-export function typeset(input: string, output: 'mathml' | 'html' = 'html') {
+export function typeset(input: string, output: 'mathml' | 'html' = 'html', onError?: (error: unknown) => void) {
   const source = unbox(input)
   if (!source || source.length > 300 || /[\x00-\x1f]/.test(source)) return ''
   try {
@@ -40,12 +40,27 @@ export function typeset(input: string, output: 'mathml' | 'html' = 'html') {
     if (output === 'html') return result
     const body = result.split('<semantics>')[1]?.split('<annotation')[0] ?? ''
     return /<(mi|mn|mo|mtext|mfrac|msqrt|mroot)>/.test(body) ? body : ''
-  } catch { return '' }
+  } catch (error) {
+    onError?.(error)
+    return ''
+  }
+}
+
+// A group around an already parenthesized function argument only affects spacing.
+// Keep groups that bind a following script, and never strip arbitrary MathML rows.
+export function normalizeFunctionGroups(input: string) {
+  return input.replace(/(\\(?:sin|cos|tan|cot|sec|csc|ln|log|exp))\s*\{\s*(\([^(){}\\]*(?:\{[^(){}\\]*\}[^(){}\\]*)*\))\s*\}(?!\s*[_^'])/g, '$1$2')
 }
 
 export function matchesFormula(input: string, target: string) {
   const structure = typeset(input, 'mathml')
-  return !!structure && structure === typeset(target, 'mathml')
+  const goal = typeset(target, 'mathml')
+  if (!structure || !goal) return false
+  if (structure === goal) return true
+  const a = normalizeFunctionGroups(input), b = normalizeFunctionGroups(target)
+  if (a === input && b === target) return false
+  const normalized = typeset(a, 'mathml')
+  return !!normalized && normalized === typeset(b, 'mathml')
 }
 
 export function makeTask(target: string, prompt: string, explanation: string): FormulaTask {
