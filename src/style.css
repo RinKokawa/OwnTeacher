@@ -10,6 +10,12 @@
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
 }
+/* The desktop shell owns the viewport; each pane scrolls independently. */
+html, body, #app {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
 * {
   box-sizing: border-box;
   scrollbar-width: thin;
@@ -182,7 +188,7 @@ small {
   color: var(--dim);
 }
 .shell {
-  height: 100dvh;
+  height: 100%;
   display: flex;
   overflow: hidden;
   flex-direction: column;
