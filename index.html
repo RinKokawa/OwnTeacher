@@ -6,7 +6,10 @@
     <script>
       // Resolve the palette before the app stylesheet paints.
       const root = document.documentElement
-      try { root.dataset.preference = localStorage.getItem('ot.theme') || 'system' } catch {}
+      try {
+        root.dataset.preference = localStorage.getItem('ot.theme') || 'system'
+        root.dataset.accent = localStorage.getItem('ot.accent') || 'blue'
+      } catch {}
       const mode = root.dataset.preference
       root.dataset.theme = mode === 'dark' || (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'
     </script>

@@ -14,7 +14,7 @@ import { desktop, modelList } from '../api'
 import { engines, engineNames, type Engine } from '../model'
 import type { Workspace } from '../workspace'
 import ProviderIcon from './ProviderIcon.vue'
-import { theme, themes, setTheme } from '../theme'
+import { theme, themes, setTheme, accent, accents, setAccent } from '../theme'
 const props = defineProps<{ w: Workspace; settings?: boolean }>()
 const emit = defineEmits<{ done: [] }>()
 const selected = ref(props.w.selection.provider)
@@ -87,6 +87,16 @@ function confirm() {
       <div role="group" aria-label="外观模式">
         <button v-for="(label, value) in themes" :key="value" :aria-pressed="theme === value"
           @click="setTheme(value)">{{ label }}</button>
+      </div>
+    </div>
+    <div v-if="settings" class="accent-picker">
+      <strong>主题色</strong>
+      <div role="group" aria-label="主题色">
+        <small>{{ accents[accent] }}</small>
+        <button v-for="(label, value) in accents" :key="value" :title="label" :aria-label="label"
+          :data-accent="value" :aria-pressed="accent === value" @click="setAccent(value)">
+          <Check v-if="accent === value" :size="15" :stroke-width="3" />
+        </button>
       </div>
     </div>
     <div class="labels">
@@ -181,7 +191,15 @@ function confirm() {
   </div>
 </template>
 <style scoped>
-.appearance { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 20px; }
+.accent-picker div { display: flex; align-items: center; gap: 11px; padding-right: 4px; }
+.accent-picker button {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: var(--accent-light); color: var(--canvas);
+}
+:global(html[data-theme="dark"] .accent-picker button) { background: var(--accent-dark); }
+.accent-picker button[aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: 2px; }
+.accent-picker button:focus-visible { box-shadow: 0 0 0 5px var(--border-hover); }
+.accent-picker, .appearance { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 20px; }
 .appearance div { padding: 3px; background: var(--muted-bg); border-radius: 9px; }
 .appearance button { border-radius: 7px; padding: 7px 12px; font-size: 13px; color: var(--secondary); }
 .appearance button[aria-pressed=true] { color: var(--ink); background: var(--canvas); box-shadow: 0 1px 3px #0002; }

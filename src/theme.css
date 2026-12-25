@@ -15,18 +15,17 @@
   --border: #dedfdc;
   --border-hover: #bbbcb8;
   --track: #e3e4df;
-  --bar: #63685e;
   --scroll: #dededb;
   --focus: #7a8b96;
   --selection: #dfeafd;
   --ink-hover: #3a3a38;
   --code: #f5f5f3;
   --grid: #f4f4f1;
-  --highlight: #f6f7f3;
-  --highlight-rule: #e9ece5;
-  --accent: #47735f;
-  --accent-bg: #eef3ee;
-  --accent-bar: #acc4b7;
+  --accent: var(--accent-light, #285fad);
+  --highlight: color-mix(in srgb, var(--accent) 5%, var(--canvas));
+  --highlight-rule: color-mix(in srgb, var(--accent) 16%, var(--canvas));
+  --accent-bg: color-mix(in srgb, var(--accent) 11%, var(--canvas));
+  --accent-bar: color-mix(in srgb, var(--accent) 48%, var(--canvas));
   --success: #236b46;
   --success-bg: #f1f8f4;
   --success-line: #96c3a6;
@@ -38,7 +37,6 @@
   --danger-line: #efbcad;
   --veil: #24252340;
   --icon-hover: #0000000e;
-  --icon-tint: #24252222;
   --toast: #272825;
 }
 
@@ -59,18 +57,16 @@
   --border: #414346;
   --border-hover: #636669;
   --track: #404245;
-  --bar: #c4c8bf;
   --scroll: #505256;
   --focus: #a6c6d9;
   --selection: #354c67;
   --ink-hover: #d1d3cf;
   --code: #282a2d;
   --grid: #343639;
-  --highlight: #202724;
-  --highlight-rule: #343e38;
-  --accent: #98ceb1;
-  --accent-bg: #283b32;
-  --accent-bar: #66917c;
+  --accent: var(--accent-dark, #93bdff);
+  --highlight: color-mix(in srgb, var(--accent) 8%, var(--canvas));
+  --highlight-rule: color-mix(in srgb, var(--accent) 22%, var(--canvas));
+  --accent-bg: color-mix(in srgb, var(--accent) 16%, var(--canvas));
   --success: #8dd9ae;
   --success-bg: #1f352b;
   --success-line: #416d56;
@@ -82,9 +78,15 @@
   --danger-line: #75433d;
   --veil: #00000085;
   --icon-hover: #ffffff12;
-  --icon-tint: #ffffff20;
   --toast: #e9eae7;
 }
+
+[data-accent="blue"] { --accent-light: #285fad; --accent-dark: #93bdff; }
+[data-accent="green"] { --accent-light: #47735f; --accent-dark: #98ceb1; }
+[data-accent="purple"] { --accent-light: #7047ab; --accent-dark: #c5a6ff; }
+[data-accent="orange"] { --accent-light: #995216; --accent-dark: #f7b579; }
+[data-accent="rose"] { --accent-light: #a33e69; --accent-dark: #f7a0c4; }
+:root { accent-color: var(--accent); }
 
 :root[data-theme="dark"] :is(.illustration, .dash-cta img, .review-reminder img, .chat-empty img),
 :root[data-theme="dark"] .brand img {

@@ -335,7 +335,7 @@
 .track i {
   display: block;
   height: 100%;
-  background: var(--bar);
+  background: var(--accent);
   border-radius: 8px;
   transform-origin: left;
   animation: grow 0.45s ease-out;
@@ -376,7 +376,7 @@
   margin-bottom: 18px;
 }
 .finish-title {
-  color: var(--success);
+  color: var(--accent);
   font-weight: 550;
 }
 .recap {
@@ -483,7 +483,7 @@
   font-weight: 600;
 }
 .memory .hit i {
-  background: #235b40;
+  background: var(--accent);
   box-shadow: 0 0 0 4px var(--accent-bg);
   animation: bloom 0.5s 0.12s backwards;
 }

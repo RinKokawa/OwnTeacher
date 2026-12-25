@@ -242,8 +242,8 @@
   height: 13px;
 }
 .chapters .current svg {
-  color: var(--ink);
-  fill: var(--icon-tint);
+  color: var(--accent);
+  fill: var(--accent-bg);
 }
 .viewer {
   min-width: 0;
