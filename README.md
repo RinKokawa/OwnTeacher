@@ -1,4 +1,4 @@
-# OwnTeacher 0.6.16
+# OwnTeacher 0.6.17
 
 **English** · [简体中文](README_zh.md)
 
@@ -68,7 +68,8 @@ Selecting a model passes `--model` to the CLI. The default leaves it unset. A li
 - The interview uses your goal. Assessment and planning include completed interview answers. Planning also sends the assessment questions and answers. OwnTeacher saves the interview, diagnosis, and course plan, not the individual assessment responses in its course database. CLI logs may still contain them.
 - Teaching requests can include preferences, interview answers, and up to eight practice summaries, prioritizing weak points. The profile context is capped at 3,600 characters. Lesson generation uses the goal, starting point, outline, current lesson, weak concepts, and optional excerpt (up to 1,800 characters). Splitting an older lesson adds up to 24,000 characters of the original.
 - Chat and experiments include up to 8,000 characters of lesson text and the latest 16 messages in that lesson, capped at 16,000 message characters. Notes, experiment source files, and other lessons' conversations are not automatically attached.
-- Resource discovery checks the built-in catalog first. When recommendations are insufficient, requesting more can query Chinese and English Wikipedia using public keywords or a processed lesson title. This does not call the assistant or send your notes, original goal, chat, or lesson body.
+- Desktop resource discovery runs only on request. Check the public keyword under 检索设置 first. The desktop app queries 360 Search and, for Bilibili, its public search page, refining the query over up to three rounds. Wikipedia is a fallback. YouTube keeps curated videos and a search shortcut, not live video retrieval. Results depend on provider availability and page layout. No sign-in data, chat, notes or lesson body is sent by the app to search engines.
+- The bundled OwnTeacher-Library index works offline. Refresh it from a trusted checkout with `node tools/sync-library.mjs ../OwnTeacher-Library` before building. The index is metadata, not a cache of third-party pages. With tutor filtering enabled (default when connected), the selected assistant receives course title, level, chapter title and objective plus candidate titles, hosts and source types. It ranks by ID, not by generating URLs. Disable it in 检索设置 for local ranking. New external results require confirmation; search titles are not verified content.
 - Interactive experiments use self-contained HTML, CSS, and JavaScript. Inspect the code before running it. The restricted iframe has no separate CPU or memory quota. Only run code you trust.
 
 On Windows, the default directory is `%LOCALAPPDATA%\app.ownteacher.desktop`. **Data is not encrypted.** Close the app and copy the entire directory to back it up. An absolute `OWNTEACHER_DATA_DIR` overrides the location without migrating existing files. Avoid editing notes externally while the app is running. To keep your courses when uninstalling, do not select the option to delete application data.

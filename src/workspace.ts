@@ -53,7 +53,7 @@ export function useWorkspace() {
   const connected = computed(
     () => api.desktop && available.value.includes(selection.value.provider),
   )
-  const pending = reactive<Record<string, StudyTask | 'exam' | undefined>>({})
+  const pending = reactive<Record<string, StudyTask | 'exam' | 'materials' | undefined>>({})
   const examError = reactive<Record<string, string | undefined>>({})
   const generating = reactive<Record<string, Message | undefined>>({})
   const failures = reactive<Record<string, { task: StudyTask; text: string } | undefined>>({})
@@ -90,6 +90,11 @@ export function useWorkspace() {
     planning = ref(false),
     starting = ref(false)
   const platform = ref<Platform>('auto')
+  const screenMaterials = ref(true)
+  function setScreenMaterials(value: boolean) {
+    screenMaterials.value = value
+    remember()
+  }
   const now = ref(Date.now())
   const daily = computed(() => schedule(sorted.value, now.value))
   const next = computed(() =>
@@ -218,7 +223,7 @@ export function useWorkspace() {
   function remember() {
     localStorage.setItem(
       prefKey(),
-      JSON.stringify({ ...selection.value, current: activeId.value, platform: platform.value }),
+      JSON.stringify({ ...selection.value, current: activeId.value, platform: platform.value, screenMaterials: screenMaterials.value }),
     )
   }
   function toast(text: string) {
@@ -240,6 +245,7 @@ export function useWorkspace() {
       root.value = state.root
       available.value = state.engines.filter((x) => x.available).map((x) => x.name)
       const saved = JSON.parse(localStorage.getItem(prefKey()) || 'null')
+      screenMaterials.value = saved?.screenMaterials !== false
       if (['auto', 'bili', 'youtube'].includes(saved?.platform)) platform.value = saved.platform
       for (const l of state.lessons) {
         const note = await api.readNote(l.id)
@@ -454,6 +460,18 @@ export function useWorkspace() {
   }
 
   const unitKey = computed(() => currentId.value + '-' + chapter.value)
+  async function rankMaterials(id: string, unit: number, context: string, signal: AbortSignal) {
+    if (!connected.value || pending[id] || signal.aborted) throw Error('助教不可用')
+    pending[id] = 'materials'
+    const stop = () => { void api.cancel(id).catch(() => {}) }
+    signal.addEventListener('abort', stop, { once: true })
+    try {
+      return await api.ask({ ...selection.value, id, unit, task: 'materials', context })
+    } finally {
+      signal.removeEventListener('abort', stop)
+      delete pending[id]
+    }
+  }
   async function generateExam(item: Lesson) {
     const id = item.id
     if (pending[id] || !connected.value) return false
@@ -543,6 +561,8 @@ export function useWorkspace() {
     daily,
     platform,
     setPlatform,
+    screenMaterials,
+    setScreenMaterials,
     refreshClock,
     practice,
     catchUp,
@@ -564,6 +584,7 @@ export function useWorkspace() {
     connected,
     selection,
     pending,
+    rankMaterials,
     generateExam,
     examError,
     generating,

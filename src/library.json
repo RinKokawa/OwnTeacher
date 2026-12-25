@@ -1,0 +1,273 @@
+{
+  "version": "0.1.0",
+  "plans": [
+    {
+      "id": "system-architect",
+      "title": "软考高级 · 系统架构设计师",
+      "aliases": [
+        "系统架构师",
+        "高级软件架构师",
+        "软考架构师"
+      ],
+      "sources": [
+        "rq",
+        "rq-format",
+        "azure",
+        "ossu",
+        "sa-notes"
+      ]
+    },
+    {
+      "id": "software-designer",
+      "title": "软考中级 · 软件设计师",
+      "aliases": [
+        "软考软件设计师",
+        "软设"
+      ],
+      "sources": [
+        "rq",
+        "rq-format",
+        "pg",
+        "ossu",
+        "sd-notes"
+      ]
+    },
+    {
+      "id": "information-security",
+      "title": "软考中级 · 信息安全工程师",
+      "aliases": [
+        "软考信息安全工程师",
+        "网络安全备考"
+      ],
+      "sources": [
+        "rq",
+        "rq-format",
+        "csf",
+        "npc",
+        "sec-notes"
+      ]
+    },
+    {
+      "id": "jlpt",
+      "title": "JLPT 日本语能力测试 · N5–N1 分级路线",
+      "aliases": [
+        "日语能力考",
+        "日语等级考试",
+        "JLPT"
+      ],
+      "sources": [
+        "jlpt",
+        "jlpt-sample",
+        "wordrabbit",
+        "particles",
+        "jdata"
+      ]
+    },
+    {
+      "id": "cet4",
+      "title": "大学英语四级 · 笔试",
+      "aliases": [
+        "CET-4",
+        "英语四级"
+      ],
+      "sources": [
+        "cet"
+      ]
+    },
+    {
+      "id": "cet6",
+      "title": "大学英语六级 · 笔试",
+      "aliases": [
+        "CET-6",
+        "英语六级"
+      ],
+      "sources": [
+        "cet"
+      ]
+    },
+    {
+      "id": "ielts-academic",
+      "title": "IELTS Academic · 雅思学术类",
+      "aliases": [
+        "IELTS",
+        "雅思A类"
+      ],
+      "sources": [
+        "ielts",
+        "ielts-sample",
+        "ielts-gt"
+      ]
+    },
+    {
+      "id": "legal-qualification",
+      "title": "国家统一法律职业资格考试 · 客观题与主观题",
+      "aliases": [
+        "法考",
+        "法律职业资格",
+        "司法考试"
+      ],
+      "sources": [
+        "law",
+        "npc",
+        "cases",
+        "lawref"
+      ]
+    }
+  ],
+  "sources": {
+    "jlpt": {
+      "title": "日本国际交流基金 · 2026 JLPT 考试指南",
+      "url": "https://sydney.jpf.go.jp/jpf/jpfmedia/JLPT_December_2026_Australia_Test_Guide.pdf",
+      "scope": "各级考试科目；澳洲考务不外推，非词表",
+      "type": "official",
+      "review": "excerpt"
+    },
+    "jlpt-sample": {
+      "title": "JLPT 分级样题",
+      "url": "https://www.jlpt.jp/e/samples/sampleindex.html",
+      "scope": "本站检查时维护中；恢复后选择报考级别",
+      "type": "official",
+      "review": "recheck"
+    },
+    "wordrabbit": {
+      "title": "wordrabbit · 日语语法基础",
+      "url": "https://wordrabbit.jp/grammar/",
+      "scope": "词类、句法与敬语；不提供官方 JLPT 分级",
+      "type": "reference",
+      "review": "read"
+    },
+    "particles": {
+      "title": "wordrabbit · 助词",
+      "url": "https://wordrabbit.jp/grammar/postpositional_particle",
+      "scope": "语法索引中的助词条目",
+      "type": "reference",
+      "review": "linked"
+    },
+    "cet": {
+      "title": "中国教育考试网 · CET 笔试结构",
+      "url": "https://cet.neea.edu.cn/html1/folder/16113/1586-1.htm",
+      "scope": "英语四、六级笔试题型与用时，不含口试",
+      "type": "official",
+      "review": "read"
+    },
+    "ielts": {
+      "title": "British Council · IELTS Academic",
+      "url": "https://takeielts.britishcouncil.org/what-is-ielts/how-it-works/test-types/ielts-academic",
+      "scope": "学术类听说读写四项；报名机构另核分数要求",
+      "type": "official",
+      "review": "excerpt"
+    },
+    "ielts-sample": {
+      "title": "IELTS Academic · 官方样题",
+      "url": "https://ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test",
+      "scope": "搜索命中，直接请求返回 403，需手动打开",
+      "type": "official",
+      "review": "recheck"
+    },
+    "rq": {
+      "title": "北京人事考试 · 2026 下半年软考通知，第 2 页",
+      "url": "https://rsj.beijing.gov.cn/ywsite/bjpta/zcwj/2026zc/202609/P020260902684766185975.pdf",
+      "scope": "三项资格的级别和科目；不代表下一考次安排或详细考纲",
+      "type": "official",
+      "review": "read"
+    },
+    "rq-format": {
+      "title": "中国计算机技术职业资格网 · 2026 上半年批次安排",
+      "url": "https://www.ruankao.org.cn/article/content/2604141656059313900690012.html",
+      "scope": "历史机考连考方式参考；不据此推断开考资格",
+      "type": "official",
+      "review": "read"
+    },
+    "azure": {
+      "title": "Microsoft Learn · 云设计模式",
+      "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/",
+      "scope": "模式、场景与代价，非软考指定资料",
+      "type": "reference",
+      "review": "read"
+    },
+    "pg": {
+      "title": "PostgreSQL · SQL 入门",
+      "url": "https://www.postgresql.org/docs/current/tutorial.html",
+      "scope": "关系数据库练习，注意 SQL 方言差异",
+      "type": "reference",
+      "review": "read"
+    },
+    "csf": {
+      "title": "NIST · Cybersecurity Framework 2.0",
+      "url": "https://www.nist.gov/cyberframework",
+      "scope": "防御治理框架，非中国法律或考试依据",
+      "type": "reference",
+      "review": "read"
+    },
+    "law": {
+      "title": "司法部网站 · 内蒙古自治区司法厅 2026 法考公告",
+      "url": "https://www.12348.gov.cn/pub/sfbgw/jgsz/jgszzsdw/zsdwgjsfkszx/gjsfkszxdt/202606/t20260611_536387.html",
+      "scope": "全国统一考试科目、客观卷与主观题；不外推地区性政策",
+      "type": "official",
+      "review": "read"
+    },
+    "npc": {
+      "title": "国家法律法规数据库",
+      "url": "https://flk.npc.gov.cn/",
+      "scope": "动态检索，按适用日期核对效力与修订记录",
+      "type": "reference",
+      "review": "recheck"
+    },
+    "cases": {
+      "title": "人民法院案例库",
+      "url": "https://rmfyalk.court.gov.cn/",
+      "scope": "检索案例、提炼争点，可能需要登录",
+      "type": "reference",
+      "review": "read"
+    },
+    "jdata": {
+      "title": "jkindrix/japanese-language-data",
+      "url": "https://github.com/jkindrix/japanese-language-data",
+      "scope": "日语关联数据；分发须逐项核对 CC BY-SA、EDRDG 等条款",
+      "type": "community",
+      "review": "read"
+    },
+    "ielts-gt": {
+      "title": "learning-zone/ielts-materials",
+      "url": "https://github.com/learning-zone/ielts-materials",
+      "scope": "General Training；只参考通用听说练习，不能替代 Academic 读写",
+      "type": "community",
+      "review": "read"
+    },
+    "sa-notes": {
+      "title": "xiaomabenten/system_architect",
+      "url": "https://github.com/xiaomabenten/system_architect",
+      "scope": "仅参考备考目录，不分发付费资料或真题包",
+      "type": "community",
+      "review": "read"
+    },
+    "sd-notes": {
+      "title": "xiaomabenten/software_designer",
+      "url": "https://github.com/xiaomabenten/software_designer",
+      "scope": "仅作题型目录参考，不采用网盘链接",
+      "type": "community",
+      "review": "read"
+    },
+    "sec-notes": {
+      "title": "Eminlin/Information-Security-Engineer",
+      "url": "https://github.com/Eminlin/Information-Security-Engineer",
+      "scope": "早期思维导图，法规和版本须更新",
+      "type": "community",
+      "review": "read"
+    },
+    "lawref": {
+      "title": "lawrefbook/Laws",
+      "url": "https://github.com/lawrefbook/Laws",
+      "scope": "法律条文结构化索引思路，效力以官方文本为准",
+      "type": "community",
+      "review": "read"
+    },
+    "ossu": {
+      "title": "ossu/computer-science",
+      "url": "https://github.com/ossu/computer-science",
+      "scope": "按先修关系补算法、数据库与系统基础，不作为考纲",
+      "type": "community",
+      "review": "read"
+    }
+  }
+}

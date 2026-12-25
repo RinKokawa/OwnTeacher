@@ -2,6 +2,7 @@
 
 mod harness;
 mod links;
+mod search;
 mod storage;
 use harness::{Engine, Jobs};
 use storage::{Lesson, Library, Reply};
@@ -109,6 +110,32 @@ async fn list_models(
 }
 
 #[tauri::command]
+async fn search_materials(
+    access: State<'_, Access>,
+    key: String,
+    term: String,
+    video: bool,
+) -> Reply<Vec<search::Hit>> {
+    access.verify(&key)?;
+    search::search(&term, video).await
+}
+
+#[tauri::command]
+fn open_material(
+    access: State<'_, Access>,
+    key: String,
+    db: State<'_, Library>,
+    id: String,
+    unit: usize,
+    url: String,
+) -> Reply<()> {
+    access.verify(&key)?;
+    let lesson = db.get(storage::valid_id(&id)?)?;
+    let saved = &lesson.units.get(unit).ok_or("找不到章节")?.recommendations;
+    links::open_saved(&url, saved)
+}
+
+#[tauri::command]
 fn open_resource(access: State<'_, Access>, key: String, url: String) -> Reply<()> {
     access.verify(&key)?;
     links::open(&url)
@@ -174,6 +201,8 @@ fn main() {
             ask,
             list_models,
             open_resource,
+            open_material,
+            search_materials,
             window_action,
             cancel
         ])

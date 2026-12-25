@@ -48,6 +48,10 @@ export const modelList = (provider: Engine) =>
   desktop ? call<string[]>('list_models', { provider }) : Promise.resolve<string[]>([])
 export const windowAction = (action: string) =>
   desktop ? call<boolean>('window_action', { action }) : Promise.resolve(false)
+export const searchMaterials = (term: string, video: boolean) =>
+  call<import('./resources').Link[]>('search_materials', { term, video })
+export const openMaterial = (id: string, unit: number, url: string) =>
+  call<void>('open_material', { id, unit, url })
 export async function openResource(url: string) {
   if (desktop) return call<void>('open_resource', { url })
   window.open(url, '_blank', 'noopener,noreferrer')

@@ -32,7 +32,22 @@ fn checked(value: &str) -> Reply<Url> {
     Ok(url)
 }
 pub fn open(value: &str) -> Reply<()> {
-    let url = checked(value)?;
+    launch(checked(value)?)
+}
+
+pub fn open_saved(value: &str, saved: &serde_json::Value) -> Reply<()> {
+    let exists = ["bili", "youtube"].iter().any(|channel| {
+        saved[*channel]["links"]
+            .as_array()
+            .is_some_and(|rows| rows.iter().any(|row| row["url"].as_str() == Some(value)))
+    });
+    if !exists {
+        return Err("请先保存本节资料".into());
+    }
+    launch(crate::search::destination(value).ok_or("不支持该资料地址")?)
+}
+
+fn launch(url: Url) -> Reply<()> {
     #[cfg(windows)]
     {
         use std::ptr::null;
@@ -72,6 +87,7 @@ mod tests {
     use super::*;
     #[test]
     fn only_catalog_sites() {
+        assert!(open_saved("https://example.org/", &serde_json::json!({})).is_err());
         assert!(checked("https://wordrabbit.jp/grammar/").is_ok());
         assert!(checked("https://www.cac.gov.cn/2021-03/22/c_1617990997054277.htm").is_ok());
         assert!(checked("https://zh.wikipedia.org/?curid=12345").is_ok());

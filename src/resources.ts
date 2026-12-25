@@ -6,7 +6,7 @@ export function autoPlatform(zone: string, lang: string) {
     ? 'bili'
     : 'youtube'
 }
-export type Link = { title: string; url: string; kind: string }
+export type Link = { title: string; url: string; kind: string; reason?: string; source?: 'web' | 'video' | 'library' | 'guide' }
 
 export function isPublicDataLesson(course: string, unit: Unit) {
   const topic = unit.title + ' ' + (unit.keyword || '')

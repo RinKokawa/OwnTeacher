@@ -2,12 +2,12 @@ import type { Unit } from './model'
 import { isPublicDataLesson, resources, type Link, type Platform } from './resources.ts'
 
 export type Channel = Exclude<Platform, 'auto'>
-export type Batch = { links: Link[]; seen: string[] }
+export type Batch = { links: Link[]; seen: string[]; queries?: string[] }
 export type Recommendations = Partial<Record<Channel, Batch>>
 export type Mode = 'replace' | 'append'
 export const maxLinks = 18
 
-function catalog(course: string, unit: Unit, channel: Channel) {
+export function catalog(course: string, unit: Unit, channel: Channel) {
   const links: Link[] = []
   const topic = unit.title + ' ' + (unit.keyword || '')
   const context = course + ' ' + topic
@@ -238,7 +238,7 @@ export function matchesTopic(unit: Unit, title: string) {
     )
   })
 }
-function relevant(unit: Unit, link: Link) {
+export function relevant(unit: Unit, link: Link) {
   if (
     !link ||
     typeof link.title !== 'string' ||
@@ -258,7 +258,7 @@ function keys(item: Link) {
   return [addressKey(item.url), titleKey(item.title)].filter(Boolean)
 }
 // Old batches store raw URLs only. New ones remember normalized URLs and titles across requests.
-function history(previous: string[], current: Link[]) {
+export function history(previous: string[], current: Link[]) {
   const seen = new Set<string>()
   for (const value of previous) {
     if (typeof value !== 'string') continue
