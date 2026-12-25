@@ -209,6 +209,9 @@ function write(e: Event) {
               <CheckCircle2 v-if="item.progress.includes(i)" /><Circle v-else /><span>{{
                 chapter.title
               }}</span>
+              <small v-if="chapter.learning && !item.progress.includes(i)">
+                {{ chapter.learning.cards.filter(card => card.memory).length }}/{{ chapter.learning.cards.length }}
+              </small>
             </button>
           </div>
         </div>

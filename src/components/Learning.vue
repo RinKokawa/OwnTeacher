@@ -20,6 +20,8 @@ import { cancel } from '../api'
 import { dateLabel } from '../schedule'
 import type { Workspace } from '../workspace'
 import Guide from './Guide.vue'
+import CourseExam from './CourseExam.vue'
+import { nextChapter } from '../exam'
 import FormulaPractice from './FormulaPractice.vue'
 import { normalizeFunctionGroups, teachesLatex, typeset } from '../latex'
 import LearnerProfile from './LearnerProfile.vue'
@@ -47,10 +49,12 @@ function toggleReading() {
 const agenda = ref(false)
 const profileOpen = ref(false)
 const explanation = ref<HTMLElement>()
-const rest = ref(false)
+const nextUnit = computed(() => nextChapter(c.value, w.chapter))
+const completedCourse = computed(() => !w.review && phase.value === 'done' &&
+  nextUnit.value === -1 && w.chapter === c.value.units.length - 1)
 const handwriting = computed(() => teachesLatex(c.value, u.value))
 const backlog = computed(() => {
-  if (w.review || rest.value) return null
+  if (w.review) return null
   const index = phase.value === 'done' ? w.chapter : w.chapter - 1
   const previous = c.value.units[index]?.learning
   if (previous?.phase !== 'done') return null
@@ -67,10 +71,10 @@ function assist() {
 const nextLabel = computed(() => {
   if (w.review?.catchUp) return learn.value?.cards.some(x => x.formula && !x.formula.last)
     ? '下一道手写' : '完成补练'
-  if (w.daily.due.length) return '继续复习'
-  if (w.review) return w.next ? '回到新课' : '结束复习'
-  if (isLast.value) return '完成本节'
-  return !w.daily.remaining ? '查看今日进度' : '下一段'
+  if (w.review) return w.daily.due.length ? '继续复习' : '结束复习'
+  if (isLast.value) return c.value.units.every((_, i) => i === w.chapter || c.value.progress.includes(i))
+    ? '完成本节，前往综合测试' : '完成本节'
+  return learn.value && learn.value.cursor + 2 === learn.value.cards.length ? '学习最后一段' : '下一段'
 })
 const viewKey = computed(() =>
   [
@@ -78,7 +82,6 @@ const viewKey = computed(() =>
     learn.value?.cursor,
     phase.value === 'feedback' ? 'quiz' : phase.value,
     w.review?.offset,
-    rest.value,
   ].join('/'),
 )
 let timer: number
@@ -91,7 +94,6 @@ onUnmounted(() => {
   window.removeEventListener('focus', w.refreshClock)
 })
 watch([() => w.unitKey, () => w.overview], () => {
-  rest.value = false
   profileOpen.value = false
   agenda.value = false
 })
@@ -122,14 +124,8 @@ function addMaterial(e: Event) {
   u.value.material = (e.target as HTMLTextAreaElement).value
   void w.commit(c.value)
 }
-function forward() {
-  const pause = !w.daily.remaining && !w.daily.due.length && !w.review && !isLast.value
-  w.advance()
-  rest.value = pause
-}
 function today() {
   agenda.value = false
-  rest.value = false
   w.resumeDay()
 }
 </script>
@@ -138,7 +134,7 @@ function today() {
     <div class="study-overview">
       <button class="day-bar" :aria-expanded="agenda" @click="profileOpen = false; agenda = !agenda">
         <CalendarDays :size="15" />今日学习
-        <span>{{ w.daily.learned }} / {{ Math.max(w.daily.quota, w.daily.learned) }} 段</span>
+        <span>{{ w.daily.learned }}{{ w.daily.remaining ? ' / ' + w.daily.quota + ' 段' : ' 段 · 已达标' }}</span>
         <ChevronDown :class="{ flipped: agenda }" :size="14" />
       </button>
       <button v-if="w.daily.due.length && !w.review && !feedback && phase !== 'quiz'" class="review-link" @click="today">
@@ -169,7 +165,7 @@ function today() {
             .join('、')
         }}
       </p>
-      <p v-if="w.next">
+      <p v-if="w.next && w.next.item.id === c.id">
         {{ w.daily.remaining ? '建议再学 ' + w.daily.remaining + ' 段' : '今天的新课目标已达到' }} ·
         接下来是「{{ w.next.title }}」
       </p>
@@ -178,7 +174,7 @@ function today() {
           w.daily.upcoming[0].card.title
         }}
       </p>
-      <button class="outline" v-if="!w.review && (w.daily.due.length || w.next)" @click="today">
+      <button class="outline" v-if="!w.review && (w.daily.due.length || w.next?.item.id === c.id)" @click="today">
         {{ w.daily.due.length ? '开始复习' : '继续学习' }}<ArrowRight :size="14" />
       </button>
     </section>
@@ -232,9 +228,10 @@ function today() {
         </button>
       </template>
       <template v-else-if="learn && card">
-        <template v-if="!w.review && (phase === 'done' || rest)">
+        <CourseExam v-if="completedCourse" :course="c" @save="w.commit(c)" @top="emit('top')" />
+        <template v-else-if="!w.review && phase === 'done'">
           <div class="finish-title">
-            <CheckCircle2 :size="25" />{{ rest ? '今天的目标完成了' : '学完了这一节' }}
+            <CheckCircle2 :size="25" />第 {{ w.chapter + 1 }} 节已完成 · 全课 {{ c.progress.length }} / {{ c.units.length }} 节
           </div>
           <h1 v-html="inlineMarkdown(u.title)" />
           <p class="focus">
@@ -246,13 +243,16 @@ function today() {
             <Check v-if="x.memory?.streak" :size="15" /><RotateCcw v-else :size="15" />
             <span v-html="inlineMarkdown(x.title)" /><small>{{ dateLabel(x.memory!.due) }} 复习</small>
           </div>
-          <button class="primary study-cta" v-if="w.daily.due.length || w.next" @click="today">
-            {{ w.daily.due.length ? '开始复习' : rest ? '再学一段' : '进入下一节' }}
+          <button class="primary study-cta" v-if="nextUnit >= 0" @click="w.select(c, nextUnit)">
+            继续第 {{ nextUnit + 1 }} 节 · {{ c.units[nextUnit].title }}
             <ArrowRight :size="15" />
+          </button>
+          <button v-else class="primary study-cta" @click="w.select(c, c.units.length - 1)">
+            前往课程综合测试<ArrowRight :size="15" />
           </button>
         </template>
         <template v-else>
-          <div class="chapter-label" v-html="inlineMarkdown(u.title)" />
+          <div class="chapter-label">第 {{ w.chapter + 1 }} / {{ c.units.length }} 节 · <span v-html="inlineMarkdown(u.title)" /></div>
           <div class="study-meta">
             <strong v-if="w.review?.catchUp">手写补练 · {{ w.review.offset + 1 }} / {{ learn.cards.length }}</strong>
             <strong v-else-if="w.review"><RotateCcw :size="14" />间隔复习</strong>
@@ -362,7 +362,7 @@ function today() {
                     : dateLabel(card.memory.due) + ' 再练一次'
                 }}</small
               >
-              <button class="primary" @click="forward">
+              <button class="primary" @click="w.advance">
                 {{ nextLabel }}<ArrowRight :size="16" />
               </button>
             </div>
@@ -380,7 +380,7 @@ function today() {
           </template>
           <button v-else class="mini" @click="emit('settings')">连接助教，换个方式讲解或练习复述</button>
         </div>
-        <details v-if="phase !== 'quiz'" class="fold">
+        <details v-if="phase !== 'quiz' && !completedCourse" class="fold">
           <summary>学习资料</summary>
           <p v-if="u.material" class="excerpt">{{ u.material }}</p>
           <Guide :w="w" />

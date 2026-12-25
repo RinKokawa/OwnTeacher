@@ -755,6 +755,7 @@ mod tests {
             goal: "测试".into(),
             level: "初学".into(),
             profile: serde_json::Value::Null,
+            exam: None,
             current: 0,
             units: vec![
                 Unit {

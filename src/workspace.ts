@@ -185,14 +185,20 @@ export function useWorkspace() {
         return
       }
       // A due review can supersede a feedback page saved before closing.
-      if (learn.phase === 'feedback' && learn.cursor === review.value.offset) finishCard(item)
-      resumeDay()
+      if (learn.phase === 'feedback' && learn.cursor === review.value.offset) {
+        finishCard(item)
+        if (item.progress.includes(chapter.value)) {
+          select(item, chapter.value)
+          return
+        }
+      }
+      if (daily.value.due.length) resumeDay()
+      else review.value = null
       return
     }
     if (learn.phase !== 'feedback') return
     finishCard(item)
     refreshClock()
-    if (daily.value.due.length) resumeDay()
   }
   function finishCard(item: Lesson) {
     const learn = item.units[chapter.value].learning!

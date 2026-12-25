@@ -76,6 +76,7 @@ export type Unit = {
 export type Outline = { title: string; level: string; units: Unit[] }
 export type Goal = { goal: string }
 export type Lesson = Outline & {
+  exam?: import('./exam').Exam
   profile?: import('./adaptive').Profile
   id: string
   subject: string

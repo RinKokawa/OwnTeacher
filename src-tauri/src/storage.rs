@@ -35,6 +35,8 @@ pub struct Lesson {
     pub level: String,
     #[serde(default, skip_serializing_if = "serde_json::Value::is_null")]
     pub profile: serde_json::Value,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exam: Option<serde_json::Value>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -218,6 +220,7 @@ mod tests {
             goal: String::new(),
             level: String::new(),
             profile: serde_json::Value::Null,
+            exam: Some(serde_json::json!({"cursor":1,"submitted":false})),
             messages: vec![Message {
                 role: "assistant".into(),
                 text: "独立课堂".into(),
