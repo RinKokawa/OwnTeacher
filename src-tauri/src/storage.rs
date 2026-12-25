@@ -60,6 +60,8 @@ pub struct Unit {
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Message {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drill: Option<serde_json::Value>,
     pub role: String,
     pub text: String,
     pub html: Option<String>,
@@ -219,6 +221,7 @@ mod tests {
             messages: vec![Message {
                 role: "assistant".into(),
                 text: "独立课堂".into(),
+                drill: Some(serde_json::json!({"question":"练习","answer":0})),
                 html: Some("<h1>1</h1>".into()),
                 provider: None,
                 unit: 0,

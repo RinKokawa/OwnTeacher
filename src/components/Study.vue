@@ -28,6 +28,7 @@ import {
   Ellipsis,
   Trash2,
 } from 'lucide-vue-next'
+import QuickDrill from './QuickDrill.vue'
 import { engineNames, type Lesson, type Message } from '../model'
 import type { Workspace } from '../workspace'
 import { cancel } from '../api'
@@ -57,6 +58,11 @@ const u = computed(() => w.unit!)
 const pending = computed(() => w.pending[c.value.id])
 const failure = computed(() => w.failures[w.unitKey])
 const messages = computed(() => c.value.messages.filter((m) => m.unit === w.chapter))
+function answerDrill(message: Message, value?: number | string) {
+  if (!message.drill) return
+  message.drill.answer = value
+  void w.commit(c.value)
+}
 const last = computed(() => messages.value.at(-1))
 const files = computed(() => messages.value.filter((m) => m.html))
 const drafts = reactive<Record<string, string>>({})
@@ -131,7 +137,8 @@ watch(
     scrollEnd()
   },
 )
-watch([() => messages.value.length, pending, side, () => props.right], scrollEnd, {
+const chatPending = computed(() => w.generating[c.value.id] ? undefined : pending.value)
+watch([() => messages.value.length, chatPending, side, () => props.right], scrollEnd, {
   immediate: true,
 })
 function goto(index: number) {
@@ -277,18 +284,24 @@ function write(e: Event) {
               设计交互实验<ArrowUpRight :size="14" />
             </button>
           </div>
-          <div v-for="(m, i) in messages" :key="i" class="message" :class="{ 'user-message': m.role === 'user' }">
+          <div v-for="(m, i) in messages" :key="w.unitKey + '-' + i" class="message" :class="{ 'user-message': m.role === 'user' }">
             <template v-if="m.role === 'assistant'">
               <h4>
                 <ProviderIcon v-if="m.provider && engineNames[m.provider]" :name="m.provider" />{{
                   (m.provider && engineNames[m.provider]) || '助教'
                 }}
               </h4>
-              <div class="prose" v-html="markdown(m.text)" />
+              <div v-if="m.text" class="prose" v-html="markdown(m.text)" />
+              <QuickDrill v-if="m.drill" :drill="m.drill" @answer="answerDrill(m, $event)" />
               <div class="mini">
-                <button class="icon" title="复制" @click="copy(m.text)"><Copy :size="14" /></button
-                ><button class="icon" title="加入笔记" @click="w.collect(m.text)">
+                <button v-if="m.text" class="icon" title="复制" @click="copy(m.text)"><Copy :size="14" /></button
+                ><button v-if="m.text" class="icon" title="加入笔记" @click="w.collect(m.text)">
                   <NotebookPen :size="14" />
+                </button>
+                <button v-if="!m.html && !m.drill" class="mini" :disabled="!!pending || !w.connected"
+                  @click="w.run('chat', '', m)">
+                  <LoaderCircle v-if="w.generating[c.id] === m" class="spin" :size="14" />
+                  {{ w.generating[c.id] === m ? '正在出题…' : '出一道题' }}
                 </button>
               </div>
             </template>
@@ -297,7 +310,7 @@ function write(e: Event) {
               <Play :size="13" />查看实验
             </button>
           </div>
-          <p v-if="pending" class="status">
+          <p v-if="chatPending" class="status">
             <LoaderCircle class="spin" :size="14" />{{
               pending === 'lab'
                 ? '正在设计实验…'

@@ -48,7 +48,12 @@ export type Learning = {
   legacy: boolean
 }
 
+export type Drill = { question: string; explanation: string; answer?: string | number } & (
+  | { target: string; options?: never; correct?: never }
+  | { options: string[]; correct: number; target?: never }
+)
 export type Message = {
+  drill?: Drill
   role: 'user' | 'assistant'
   text: string
   html?: string | null
@@ -265,8 +270,27 @@ export function parsePlan(raw: string): Outline {
   return { title: text(p.title, 100, err), level, units }
 }
 
-export function parseAnswer(raw: string, lab: boolean): Pick<Message, 'text' | 'html'> {
-  if (!lab) return { text: raw }
+export function parseAnswer(raw: string, lab: boolean): Pick<Message, 'text' | 'html' | 'drill'> {
+  if (!lab) {
+    const block = /(?:^|\n)[ \t]*`{3}practice[ \t]*\r?\n([\s\S]*?)\s*`{3}\s*$/i.exec(raw)
+    const marker = raw.search(/^[ \t]*`{3}practice[ \t]*\r?$/im)
+    if (marker < 0) return { text: raw }
+    const intro = raw.slice(0, marker).trim()
+    const fallback = { text: intro || '练习格式不完整，请点击「出一道题」重试。' }
+    if (!block) return fallback
+    try {
+      const q = JSON.parse(block[1])
+      const err = new Error('练习格式错误')
+      const question = text(q.question, 450, err)
+      const explanation = text(q.explanation, 650, err)
+      const exercise = q.target !== undefined
+        ? { target: makeTask(text(q.target, 300, err), question, explanation).target }
+        : choice(q, err)
+      return { text: intro, drill: { question, explanation, ...exercise } }
+    } catch {
+      return fallback
+    }
+  }
   const block = raw.match(/`{3}(?:html|htm)\s*\n([\s\S]+?)\n\s*`{3}/i)
   const doc = block?.[1] ?? raw.match(/(?:<!doctype\s+html\s*>\s*)?<html\b[\s\S]*?<\/html>/i)?.[0]
   if (!doc) return { text: raw + '\n\n未收到完整的 HTML 实验，可以补充要求后重新生成。' }

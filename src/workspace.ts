@@ -53,6 +53,7 @@ export function useWorkspace() {
     () => api.desktop && available.value.includes(selection.value.provider),
   )
   const pending = reactive<Record<string, StudyTask | undefined>>({})
+  const generating = reactive<Record<string, Message | undefined>>({})
   const failures = reactive<Record<string, { task: StudyTask; text: string } | undefined>>({})
   const notes = reactive<Record<string, string>>({})
   const busy = ref(0)
@@ -445,13 +446,14 @@ export function useWorkspace() {
   }
 
   const unitKey = computed(() => currentId.value + '-' + chapter.value)
-  async function run(task: StudyTask, question = '') {
+  async function run(task: StudyTask, question = '', source?: Message) {
     const item = course.value!
     const id = item.id,
       index = chapter.value,
       key = unitKey.value
     if (pending[id] || !connected.value) return
     failures[key] = undefined
+    if (source) generating[id] = source
     pending[id] = task
     const agent = { ...selection.value }
     try {
@@ -459,7 +461,8 @@ export function useWorkspace() {
         item.messages.push({ role: 'user', text: question.trim(), unit: index })
       if (!(await commit(item))) throw Error('未能保存课程，已暂停请求。')
       const handwriting = task === 'teach' && teachesLatex(item, item.units[index])
-      const raw = await api.ask({ ...agent, id, task, unit: index, handwriting, context: learnerContext(item.profile, item) })
+      const raw = await api.ask({ ...agent, id, task, unit: index, handwriting,
+        drill: source ? item.messages.indexOf(source) : undefined, context: learnerContext(item.profile, item) })
       if (task === 'teach') {
         const unit = item.units[index]
         unit.learning = parseCards(raw, !!unit.body, handwriting)
@@ -467,6 +470,10 @@ export function useWorkspace() {
           unit.body = unit.learning.cards
             .map((card) => '## ' + card.title + '\n\n' + card.body)
             .join('\n\n')
+      } else if (source) {
+        const { drill } = parseAnswer(raw, false)
+        if (!drill) throw Error('没有收到完整题目，请再试一次。')
+        source.drill = drill
       } else
         item.messages.push({
           role: 'assistant',
@@ -477,9 +484,11 @@ export function useWorkspace() {
       await commit(item)
       if (key !== unitKey.value) toast('「' + item.units[index].title + '」已更新')
     } catch (e) {
-      failures[key] = { task, text: String(e) }
+      if (source) toast(String(e))
+      else failures[key] = { task, text: String(e) }
     } finally {
       pending[id] = undefined
+      delete generating[id]
     }
   }
   function retry() {
@@ -525,6 +534,7 @@ export function useWorkspace() {
     connected,
     selection,
     pending,
+    generating,
     failures,
     notes,
     busy,

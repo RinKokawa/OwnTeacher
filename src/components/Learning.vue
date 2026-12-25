@@ -2,6 +2,7 @@
 import { inlineMarkdown } from '../render'
 import { computed, watch, nextTick, ref, onMounted, onUnmounted } from 'vue'
 import {
+  ArrowLeft,
   ArrowRight,
   Clock3,
   CalendarDays,
@@ -38,6 +39,11 @@ const order = computed(
 )
 const feedback = computed(() => phase.value === 'feedback')
 const isLast = computed(() => learn.value && learn.value.cursor === learn.value.cards.length - 1)
+const rereading = ref(false)
+function toggleReading() {
+  rereading.value = !rereading.value
+  nextTick(() => emit('top'))
+}
 const agenda = ref(false)
 const profileOpen = ref(false)
 const explanation = ref<HTMLElement>()
@@ -90,6 +96,7 @@ watch([() => w.unitKey, () => w.overview], () => {
   agenda.value = false
 })
 watch(viewKey, () => {
+  rereading.value = false
   profileOpen.value = false
   agenda.value = false
   emit('top')
@@ -262,11 +269,17 @@ function today() {
               />
             </div>
           </div>
-          <template v-if="phase === 'read'">
+          <button v-if="phase === 'quiz' && !rereading" class="mini" @click="toggleReading">
+            <ArrowLeft :size="15" />回看讲义
+          </button>
+          <template v-if="phase === 'read' || rereading">
             <h1 v-html="inlineMarkdown(card.title)" />
             <div class="prose bite" v-html="markdown(card.body)" />
             <div class="study-actions">
-              <button class="primary" @click="w.practice">
+              <button v-if="rereading" class="primary" @click="toggleReading">
+                继续练习<ArrowRight :size="16" />
+              </button>
+              <button v-else class="primary" @click="w.practice">
                 {{ card.formula ? '开始手写' : '看完讲义，立即练习' }}<ArrowRight :size="16" />
               </button>
               <button class="mini" @click="w.collect('## ' + card.title + '\n\n' + card.body)">
@@ -274,7 +287,8 @@ function today() {
               </button>
             </div>
           </template>
-          <template v-else>
+          <!-- Keep the exercise mounted so returning to the lesson preserves unsent input. -->
+          <div v-if="phase !== 'read'" v-show="!rereading">
             <template v-if="card.formula && (!feedback || card.memory?.choice === null)">
               <FormulaPractice v-if="!feedback" :task="card.formula" @answer="w.respond" @assist="assist" />
               <div v-else class="prose">
@@ -348,7 +362,7 @@ function today() {
                 {{ nextLabel }}<ArrowRight :size="16" />
               </button>
             </div>
-          </template>
+          </div>
         </template>
         <div v-if="card && (feedback || phase === 'read')" class="coaching">
           <template v-if="w.connected">

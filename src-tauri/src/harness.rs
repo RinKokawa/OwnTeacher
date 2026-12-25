@@ -196,6 +196,8 @@ pub struct Request {
     #[serde(default)]
     handwriting: bool,
     #[serde(default)]
+    drill: Option<usize>,
+    #[serde(default)]
     responses: Vec<Response>,
     #[serde(default)]
     unit: usize,
@@ -415,6 +417,38 @@ level 分三项，每项用一句话，不超过 100 字。strengths 仅列有�
 {revision}本次小测记录：{responses}"))
 }
 
+const DRILL: &str = r#"
+如果要出题（包括小试、反问练习、学生要求练习），不要在正文写题目或答案，只在最后另起一行附一张互动卡，格式如下，二选一：
+```practice
+{"question":"题干","target":"\\frac{a}{b}","explanation":"正确写法和易错点"}
+```
+或
+```practice
+{"question":"题干","options":["选项一","选项二","选项三"],"correct":1,"explanation":"解释依据"}
+```
+LaTeX 公式书写练习必须用第一种，target 是可用 KaTeX 渲染的单行源码，不带定界符，JSON 中反斜杠双写。学生会看到目标排版，题干不能给出源码。其他练习用第二种，3 或 4 个不同选项，correct 从 0 开始。只返回一张卡，不复用示例。普通答疑不强制出题。"#;
+
+fn lesson_prompt(lesson: &Lesson, task: &Task, index: usize, handwriting: bool, drill: Option<usize>) -> Reply<String> {
+    if let (Task::Chat, Some(position)) = (task, drill) {
+        return drill_prompt(lesson, index, position);
+    }
+    if *task != Task::Teach && !lesson.messages.iter().rev()
+        .find(|m| m.unit == index)
+        .is_some_and(|m| m.role == "user" && m.html.is_none())
+    {
+        return Err("请先输入问题".into());
+    }
+    prompt(lesson, task, index, handwriting)
+}
+
+fn drill_prompt(lesson: &Lesson, index: usize, position: usize) -> Reply<String> {
+    let m = lesson.messages.get(position)
+        .filter(|m| m.unit == index && m.role == "assistant" && m.html.is_none())
+        .ok_or("未找到本节助教回复")?;
+    Ok(format!("{ROLE}\n课程：{}。以下是要练习的讲解材料：\n{}\n{DRILL}\n这次必须出一道题。材料已有小试时将原题转为互动卡，否则按材料出题。只输出 practice 代码块。",
+        lesson.title, m.text.chars().take(12000).collect::<String>()))
+}
+
 fn prompt(lesson: &Lesson, task: &Task, index: usize, handwriting: bool) -> Reply<String> {
     let unit = lesson.units.get(index).ok_or("请先选择章节")?;
     let mut out=format!("{ROLE}\n课程：{}\n学习目标：{}\n已有基础：{}\n课程大纲：{}\n当前第 {} 节：{}（{} 分钟）\n本节目标：{}\n",
@@ -445,7 +479,10 @@ fn prompt(lesson: &Lesson, task: &Task, index: usize, handwriting: bool) -> Repl
             return Ok(out)
         }
         Task::Lab=>out.push_str("根据学生要求制作本节交互实验。用两三句话说明用法，然后只用一个三反引号 html 代码块输出完整自包含 HTML 文档。使用内联 CSS、原生 JavaScript、SVG 或 Canvas，提供参数控制、动画播放暂停、重置和实时反馈。中文标注，简洁白底，宽度自适应 360px 起。不得使用外部资源、请求、导航、表单提交、存储、弹窗、iframe、父窗口、系统 API、eval 或模块导入。"),
-        Task::Chat=>out.push_str("针对最后一个学生问题进行简明 Markdown 讲解，用具体例子引导思考。需要生成可运行的实验时，提醒学生开启输入区的实验模式。"),
+        Task::Chat => {
+            out.push_str("针对最后一个学生问题进行简明 Markdown 讲解，用具体例子引导思考。需要生成可运行的实验时，提醒学生开启输入区的实验模式。");
+            out.push_str(DRILL);
+        }
         Task::Interview | Task::Assess | Task::Plan=>return Err("无效的任务".into())
     }
     out.push_str(&format!(
@@ -461,7 +498,11 @@ fn prompt(lesson: &Lesson, task: &Task, index: usize, handwriting: bool) -> Repl
         .filter(|m| m.unit == index && !(m.role == "user" && m.html.is_some()))
         .take(16)
     {
-        let part: String = m.text.chars().take(remaining).collect();
+        let mut body = m.text.clone();
+        if let Some(drill) = &m.drill {
+            body.push_str(&format!("\n随手练（未作答时勿透露答案）：{drill}"));
+        }
+        let part: String = body.chars().take(remaining).collect();
         remaining -= part.chars().count();
         lines.push(format!(
             "{}：{}",
@@ -494,17 +535,8 @@ impl Jobs {
             onboarding_prompt(&request)?
         } else {
             let lesson = db.get(&id)?;
-            if request.task != Task::Teach
-                && !lesson
-                    .messages
-                    .iter()
-                    .rev()
-                    .find(|m| m.unit == request.unit)
-                    .is_some_and(|m| m.role == "user" && m.html.is_none())
-            {
-                return Err("请先输入问题".into());
-            }
-            prompt(&lesson, &request.task, request.unit, request.handwriting)? + &learner_context(&request)
+            let content = lesson_prompt(&lesson, &request.task, request.unit, request.handwriting, request.drill)?;
+            content + &learner_context(&request)
         };
         let mut command =
             resolve(provider).ok_or("未检测到此 CLI，请先安装并登录，或选择其他助教。")?;
@@ -704,6 +736,7 @@ mod tests {
             .map(|i| Message {
                 role: "user".into(),
                 text: format!("turn-{i:02}"),
+                drill: None,
                 unit: if i == 18 { 1 } else { 0 },
                 html: None,
                 provider: None,
@@ -745,6 +778,14 @@ mod tests {
         let request = prompt(&lesson, &Task::Chat, 0, false).unwrap();
         assert!(request.contains("turn-19") && request.contains("当前讲义"));
         assert!(!request.contains("turn-18") && !request.contains("turn-00"));
+        assert!(request.contains("```practice"));
+        let mut lesson = lesson;
+        lesson.messages[19].role = "assistant".into();
+        assert!(lesson_prompt(&lesson, &Task::Chat, 0, false, None).is_err());
+        assert!(lesson_prompt(&lesson, &Task::Chat, 1, false, Some(19)).is_err());
+        assert!(lesson_prompt(&lesson, &Task::Chat, 0, false, Some(17)).is_err());
+        let card = lesson_prompt(&lesson, &Task::Chat, 0, false, Some(19)).unwrap();
+        assert!(card.contains("turn-19") && !card.contains("turn-17"));
     }
     #[test]
     #[ignore = "requires installed CLIs"]
