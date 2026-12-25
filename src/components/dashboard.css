@@ -1,12 +1,15 @@
 .dashboard {
   min-width: 0;
   flex: 1;
-  overflow: auto;
+  overflow: hidden;
   container-type: inline-size;
   --sage: var(--accent);
   font-variant-numeric: tabular-nums;
 }
 .dash-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   width: min(89%, 1060px);
   margin: 0 auto;
   padding: clamp(32px, 6.3vh, 78px) 0 24px;
@@ -58,10 +61,12 @@
   border-radius: 8px;
 }
 .dash-grid {
+  flex: 1;
+  min-height: 0;
   display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   grid-template-columns: minmax(0, 1.55fr) minmax(290px, 1fr);
   gap: 38px 32px;
-  align-items: start;
 }
 .dash-focus,
 .dash-week {
@@ -248,10 +253,42 @@
   gap: 5px;
 }
 .dash-courses {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
   animation-delay: 0.09s;
 }
+.dash-list,
 .dash-side {
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-color: transparent transparent;
+}
+.dash-list {
+  margin-inline: -12px;
+  padding-inline: 12px;
+}
+.dash-list:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.dash-course:focus-visible {
+  outline-offset: -2px;
+}
+.dash-side {
+  margin-inline: -7px;
+  padding-inline: 7px;
   animation-delay: 0.13s;
+}
+.dash-side .dash-subhead {
+  position: sticky;
+  top: 0;
+  background: var(--canvas);
+  z-index: 1;
+}
+:is(.dash-list, .dash-side):is(:hover, :focus-within) {
+  scrollbar-color: var(--scroll) transparent;
 }
 .dash-courses .dash-subhead,
 .dash-side .dash-subhead {
@@ -383,8 +420,6 @@
 }
 .dash-details {
   padding: 0 6px 7px 20px;
-  max-height: 265px;
-  overflow-y: auto;
 }
 .dash-history {
   margin-bottom: 24px;
@@ -437,7 +472,8 @@
 }
 @container (max-width:660px) {
   .dash-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(230px, 0.85fr);
+    gap: 20px 16px;
   }
   .dash-header > div {
     display: block;

@@ -170,33 +170,35 @@ function selectDay(date: number) {
               <Search :size="16" />
             </button>
           </div>
-          <button
-            v-for="{ item, index, done } in courses"
-            :key="item.id"
-            class="dash-course"
-            :title="item.title"
-            @click="w.select(item, index)"
-          >
-            <span class="dash-book"
-              ><CheckCircle2 v-if="done" :size="19" /><BookOpen v-else :size="19"
-            /></span>
-            <span class="dash-course-data">
-              <strong
-                ><span>{{ item.title }}</span
-                ><Star v-if="item.favorite" class="fav" fill="currentColor" :size="13"
-              /></strong>
-              <span class="dash-chapter">{{
-                done ? '已学完全部章节' : '第 ' + (index + 1) + ' 节　' + item.units[index].title
-              }}</span>
-              <span class="dash-progress">
-                <span class="dash-track"
-                  ><i :style="{ width: (item.progress.length / item.units.length) * 100 + '%' }"></i
-                ></span>
-                <span>{{ item.progress.length }} / {{ item.units.length }} 节</span>
+          <div class="dash-list" role="region" aria-label="课程列表" tabindex="0">
+            <button
+              v-for="{ item, index, done } in courses"
+              :key="item.id"
+              class="dash-course"
+              :title="item.title"
+              @click="w.select(item, index)"
+            >
+              <span class="dash-book"
+                ><CheckCircle2 v-if="done" :size="19" /><BookOpen v-else :size="19"
+              /></span>
+              <span class="dash-course-data">
+                <strong
+                  ><span>{{ item.title }}</span
+                  ><Star v-if="item.favorite" class="fav" fill="currentColor" :size="13"
+                /></strong>
+                <span class="dash-chapter">{{
+                  done ? '已学完全部章节' : '第 ' + (index + 1) + ' 节　' + item.units[index].title
+                }}</span>
+                <span class="dash-progress">
+                  <span class="dash-track"
+                    ><i :style="{ width: (item.progress.length / item.units.length) * 100 + '%' }"></i
+                  ></span>
+                  <span>{{ item.progress.length }} / {{ item.units.length }} 节</span>
+                </span>
               </span>
-            </span>
-            <ChevronRight :size="16" />
-          </button>
+              <ChevronRight :size="16" />
+            </button>
+          </div>
         </section>
         <div class="dash-side reveal">
           <section v-if="history" class="dash-history reveal" aria-live="polite">
