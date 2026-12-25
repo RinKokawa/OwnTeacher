@@ -263,7 +263,7 @@ function submit() {
 </template>
 <style scoped>
 .interview { margin: 18px 0; text-align: left; font-size: 14px; line-height: 1.6; }
-.interview p { color: #696963; font-size: 13px; }
+.interview p { color: var(--secondary); font-size: 13px; }
 .interview label { display: block; margin-top: 12px; }
 .interview textarea { height: 64px; margin-top: 5px; padding: 8px 12px; }
 </style>

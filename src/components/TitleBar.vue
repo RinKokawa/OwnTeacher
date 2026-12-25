@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
-import { Minus, Square, Copy, X, Check } from 'lucide-vue-next'
+import { dark, setTheme } from '../theme'
+import { Minus, Square, Copy, X, Check, Sun, Moon } from 'lucide-vue-next'
 import { desktop, windowAction } from '../api'
 const props = defineProps<{ step: number; busy: boolean }>()
 const max = ref(false)
@@ -41,6 +42,10 @@ onUnmounted(() => window.removeEventListener('resize', state))
       </template>
     </div>
     <slot v-else />
+    <button class="icon theme-switch" :title="dark ? '切换到浅色模式' : '切换到深色模式'"
+      :aria-label="dark ? '切换到浅色模式' : '切换到深色模式'" @click="setTheme(dark ? 'light' : 'dark')">
+      <Sun v-if="dark" :size="17" /><Moon v-else :size="17" />
+    </button>
     <div class="window-actions" v-if="desktop">
       <button title="最小化" @click="win('minimize')"><Minus :size="15" /></button>
       <button :title="max ? '还原' : '最大化'" @click="win('toggle')">

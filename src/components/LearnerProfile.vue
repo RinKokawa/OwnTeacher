@@ -47,11 +47,11 @@ function adjust(accept: boolean) {
 </template>
 <style scoped>
 .profile { margin: 12px 0 20px; font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; }
-section > strong { color: #52675b; font-weight: 600; }
+section > strong { color: var(--accent); font-weight: 600; }
 section p { margin: 10px 0; }
-section, aside { margin-top: 12px; padding: 14px 18px; background: #f5f7f3; border-radius: 12px; }
-textarea { margin-top: 6px; display: block; width: 100%; min-height: 65px; border: 1px solid #dedfd9; padding: 10px; border-radius: 8px; }
-.point { display: grid; grid-template-columns: 1fr auto; border-top: 1px solid #dedfd9; padding: 8px 0; }
-small { grid-column: 1 / -1; color: #626860; }
+section, aside { margin-top: 12px; padding: 14px 18px; background: var(--highlight); border-radius: 12px; }
+textarea { margin-top: 6px; display: block; width: 100%; min-height: 65px; border: 1px solid var(--border); padding: 10px; border-radius: 8px; }
+.point { display: grid; grid-template-columns: 1fr auto; border-top: 1px solid var(--border); padding: 8px 0; }
+small { grid-column: 1 / -1; color: var(--secondary); }
 aside div { display: flex; gap: 14px; margin-top: 10px; }
 </style>

@@ -364,7 +364,7 @@ function write(e: Event) {
               <FlaskConical :size="15" />实验
             </button>
             <button v-if="pending" class="send" title="停止" @click="cancel(c.id)">
-              <Square :size="13" fill="white" />
+              <Square :size="13" fill="currentColor" />
             </button>
             <button
               v-else

@@ -2,13 +2,9 @@
   font-family:
     'Segoe UI Variable', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei',
     system-ui, sans-serif;
-  color: #222321;
-  background: #fff;
+  color: var(--text);
+  background: var(--canvas);
   font-size: 14px;
-  --ink: #20211f;
-  --dim: #777973;
-  --rule: #e8e8e6;
-  --soft: #f7f7f5;
   --sidebar: clamp(216px, 18.2vw, 276px);
   --title: 52px;
   font-synthesis: none;
@@ -17,7 +13,7 @@
 * {
   box-sizing: border-box;
   scrollbar-width: thin;
-  scrollbar-color: #dededb transparent;
+  scrollbar-color: var(--scroll) transparent;
 }
 h1,
 h2,
@@ -66,7 +62,7 @@ button:disabled {
 }
 button:focus-visible,
 select:focus-visible {
-  outline: 2px solid #7a8b96;
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 button:active:not(:disabled) {
@@ -80,11 +76,11 @@ img {
   stroke-width: 1.75;
 }
 ::selection {
-  background: #dfeafd;
-  color: #171716;
+  background: var(--selection);
+  color: var(--ink);
 }
 ::placeholder {
-  color: #999b96;
+  color: var(--subtle);
 }
 .row,
 .actions,
@@ -111,7 +107,7 @@ img {
   height: 29px;
   width: 29px;
   border-radius: 6px;
-  color: #787a76;
+  color: var(--dim);
   flex-shrink: 0;
 }
 .icon:not(:disabled):hover,
@@ -119,8 +115,8 @@ img {
 .agent-button:hover,
 .experiment-mode:hover,
 .tabs button:hover {
-  background: #f1f1ef;
-  color: #171716;
+  background: var(--muted-bg);
+  color: var(--ink);
 }
 .primary,
 .outline {
@@ -132,17 +128,17 @@ img {
 }
 .primary {
   background: var(--ink);
-  color: #fff;
+  color: var(--canvas);
   box-shadow: 0 1px 2px #1111;
 }
 .primary:not(:disabled):hover,
 .send:not(:disabled):hover {
-  background: #3a3a38;
+  background: var(--ink-hover);
 }
 .outline {
-  border: 1px solid #dedfdc;
-  background: white;
-  color: #41433e;
+  border: 1px solid var(--border);
+  background: var(--canvas);
+  color: var(--body-text);
 }
 .wide {
   width: 100%;
@@ -162,11 +158,11 @@ small {
   margin-top: 14px;
 }
 .error {
-  color: #a4442e;
+  color: var(--danger);
   overflow-wrap: anywhere;
 }
 .error button {
-  color: #733322;
+  color: var(--danger);
   text-decoration: underline;
   margin-left: 6px;
 }
@@ -183,7 +179,7 @@ small {
 }
 .loading {
   margin: auto;
-  color: #7f817d;
+  color: var(--dim);
 }
 .shell {
   height: 100dvh;
@@ -197,7 +193,7 @@ small {
   position: relative;
   flex-shrink: 0;
   z-index: 15;
-  border-bottom: 1px solid #efefed;
+  border-bottom: 1px solid var(--faint);
 }
 .brand {
   gap: 9px;
@@ -217,7 +213,7 @@ small {
   transform: translateX(-50%);
   gap: 14px;
   font-size: 12.5px;
-  color: #999b97;
+  color: var(--subtle);
 }
 .stepper span {
   gap: 8px;
@@ -232,39 +228,40 @@ small {
   height: 20px;
   width: 20px;
   border-radius: 50%;
-  background: #f2f2f0;
-  color: #888984;
+  background: var(--muted-bg);
+  color: var(--subtle);
 }
 .stepper .now,
 .stepper .past {
   font-weight: 550;
-  color: #292a28;
+  color: var(--ink);
 }
 .stepper .now b {
-  background: #242523;
-  color: white;
+  background: var(--ink);
+  color: var(--canvas);
 }
 .stepper .past b {
-  background: #eceeea;
-  color: #363835;
+  background: var(--hover);
+  color: var(--body-text);
 }
 .stepper i {
   height: 1px;
   width: 32px;
-  background: #e3e4e0;
+  background: var(--track);
 }
+.theme-switch { flex: none; margin-inline: auto 12px; }
+.studying .theme-switch { margin-inline: 0; }
 .window-actions {
-  margin-left: auto;
   align-self: stretch;
 }
 .window-actions button {
   width: 45px;
   height: 100%;
   border-radius: 0;
-  color: #363632;
+  color: var(--body-text);
 }
 .window-actions button:hover {
-  background: #eee;
+  background: var(--hover);
 }
 .window-actions .close:hover {
   background: #d72d29;
@@ -298,12 +295,12 @@ small {
   line-height: 1.38;
   font-weight: 670;
   letter-spacing: -0.9px;
-  color: #191a18;
+  color: var(--ink);
 }
 .lead {
   font-size: 14px;
   text-align: center;
-  color: #7e807d;
+  color: var(--dim);
   line-height: 1.7;
   margin: 9px 0 34px;
 }
@@ -314,11 +311,11 @@ small {
 .labels strong {
   font-size: 14px;
   font-weight: 600;
-  color: #313230;
+  color: var(--body-text);
 }
 .labels small {
   font-size: 12px;
-  color: #90928e;
+  color: var(--subtle);
 }
 .providers {
   display: grid;
@@ -328,7 +325,7 @@ small {
 }
 .providers button {
   height: 99px;
-  border: 1px solid #dedfdd;
+  border: 1px solid var(--border);
   position: relative;
   flex-direction: column;
   gap: 10px;
@@ -338,13 +335,13 @@ small {
   font-size: 14px;
 }
 .providers button:not(:disabled):hover {
-  background: #f8f8f7;
-  border-color: #acada9;
+  background: var(--soft);
+  border-color: var(--border-hover);
 }
 .providers button.chosen {
-  border-color: #282926;
-  background: #f8f8f6;
-  box-shadow: inset 0 0 0 0.6px #282926;
+  border-color: var(--ink);
+  background: var(--soft);
+  box-shadow: inset 0 0 0 0.6px var(--ink);
 }
 .providers i {
   position: absolute;
@@ -355,8 +352,8 @@ small {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #22231f;
-  color: white;
+  background: var(--ink);
+  color: var(--canvas);
 }
 .providers i .lucide {
   stroke-width: 3;
@@ -371,8 +368,8 @@ small {
 .model-row,
 .field,
 .planner textarea {
-  border: 1px solid #dedfdb;
-  background: white;
+  border: 1px solid var(--border);
+  background: var(--canvas);
   border-radius: 10px;
   width: 100%;
   box-shadow: 0 1px 2px #16161205;
@@ -383,7 +380,7 @@ small {
   gap: 11px;
 }
 .model-row:hover {
-  border-color: #bbbbb6;
+  border-color: var(--border-hover);
 }
 .model-row span,
 .model-menu span,
@@ -399,7 +396,7 @@ small {
   text-overflow: ellipsis;
 }
 .model-row svg {
-  color: #797a76;
+  color: var(--dim);
 }
 .catch-click {
   position: fixed;
@@ -417,7 +414,7 @@ small {
     0 5px 22px #20222418,
     0 1px 3px #20222408;
   padding: 6px;
-  background: white;
+  background: var(--canvas);
   border-radius: 13px;
 }
 .searchbox {
@@ -428,7 +425,7 @@ small {
   height: 41px;
   border: 1px solid var(--rule);
   border-radius: 9px;
-  color: #83847e;
+  color: var(--dim);
 }
 .searchbox input {
   flex: 1;
@@ -456,7 +453,7 @@ small {
 }
 .options button:hover,
 .result-list button:hover {
-  background: #f4f4f2;
+  background: var(--muted-bg);
 }
 .options button.custom {
   justify-content: flex-start;
@@ -479,7 +476,7 @@ small {
 .planner textarea:focus,
 .field:focus,
 .compose:focus-within {
-  border-color: #a7a9a3;
+  border-color: var(--border-hover);
   box-shadow: 0 0 0 3px #32322f07;
 }
 
@@ -502,7 +499,7 @@ small {
 .agent-button svg.provider-mark {
   width: 17px;
   height: 17px;
-  color: #484945;
+  color: var(--body-text);
 }
 .actions {
   gap: 12px;
@@ -546,12 +543,12 @@ small {
 }
 .segments i {
   flex: 1;
-  background: #ebebe9;
+  background: var(--hover);
   height: 4px;
   border-radius: 8px;
 }
 .segments .done {
-  background: #292926;
+  background: var(--ink);
 }
 .assess h1 {
   text-align: left;
@@ -587,7 +584,7 @@ small {
 }
 .working {
   margin-top: 24px;
-  color: #575953;
+  color: var(--secondary);
   font-size: 14px;
   min-height: 44px;
 }
@@ -624,7 +621,7 @@ small {
 }
 .plan-content { padding: 34px 0 28px; }
 .insight p { display: flex; gap: 16px; }
-.insight p b { flex: none; font-weight: 500; color: #424940; }
+.insight p b { flex: none; font-weight: 500; color: var(--body-text); }
 .insight > strong { display: block; margin-bottom: 12px; }
 .route-heading {
   text-align: center;
@@ -641,7 +638,7 @@ small {
   justify-content: center;
   gap: 21px;
   font-size: 13px;
-  color: #71736d;
+  color: var(--dim);
 }
 .summary span {
   gap: 6px;
@@ -649,7 +646,7 @@ small {
 .insight {
   padding: 18px 21px;
   border-radius: 12px;
-  background: #f6f6f3;
+  background: var(--soft);
   margin: 28px 0 9px;
 }
 .insight strong,
@@ -661,7 +658,7 @@ small {
 .timetable p {
   font-size: 14px;
   line-height: 1.75;
-  color: #5e605c;
+  color: var(--secondary);
   margin-top: 5px;
   overflow-wrap: anywhere;
 }
@@ -685,10 +682,10 @@ small {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  border: 1px solid #a8aaa4;
-  background: white;
+  border: 1px solid var(--border-hover);
+  background: var(--canvas);
 }
-.timetable li:first-child::before { background: #242522; border-color: #242522; }
+.timetable li:first-child::before { background: var(--ink); border-color: var(--ink); }
 .timetable li:not(:last-child)::after {
   content: '';
   position: absolute;
@@ -705,20 +702,20 @@ small {
 }
 .timetable p {
   font-size: 13.5px;
-  color: #71736e;
+  color: var(--dim);
   margin-top: 4px;
 }
 .timetable .day {
   font-size: 13px;
-  color: #81827e;
+  color: var(--dim);
   width: 57px;
   flex-shrink: 0;
 }
 .timetable small {
   font-size: 13px;
-  color: #858682;
+  color: var(--dim);
 }
-.plan-footer { border-top: 1px solid var(--rule); background: white; }
+.plan-footer { border-top: 1px solid var(--rule); background: var(--canvas); }
 .start-course {
   padding: 16px 0;
   display: flex;
@@ -729,11 +726,11 @@ small {
 .start-course .primary { min-width: 148px; }
 .start-course button { height: 44px; }
 .plan-editor { margin: auto; border: 0; color: inherit; }
-.plan-editor::backdrop { background: #24252340; }
+.plan-editor::backdrop { background: var(--veil); }
 .plan-editor h2 { font-size: 19px; }
 .plan-editor .presets { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0; }
 .presets button { font-size: 13px; border-radius: 18px; background: var(--soft); padding: 7px 12px; }
-.presets button:hover { background: #e9ebe6; }
+.presets button:hover { background: var(--hover); }
 .plan-editor .row { justify-content: flex-end; gap: 12px; margin-top: 22px; }
 @media (max-width: 1040px) {
   .stepper {
@@ -750,11 +747,11 @@ small {
   display: grid;
   place-items: center;
   z-index: 20;
-  background: #24252330;
+  background: var(--veil);
   backdrop-filter: blur(2.5px);
 }
 .dialog {
-  background: #fff;
+  background: var(--canvas);
   border-radius: 17px;
   box-shadow: 0 10px 48px #0002;
   padding: 24px 26px 28px;
@@ -772,14 +769,14 @@ small {
   gap: 18px;
   padding: 18px;
   border-radius: 14px;
-  background: #f6f7f3;
+  background: var(--highlight);
 }
 .review-reminder strong {
   font-size: 21px;
 }
 .review-reminder p {
   margin: 6px 0 0;
-  color: #686a63;
+  color: var(--secondary);
   font-size: 14px;
   line-height: 1.6;
 }
@@ -834,8 +831,8 @@ small {
   transform: translateX(-50%);
   bottom: 22px;
   box-shadow: 0 4px 14px #2221;
-  background: #272825;
-  color: #fff;
+  background: var(--toast);
+  color: var(--canvas);
   z-index: 45;
   display: flex;
   align-items: center;

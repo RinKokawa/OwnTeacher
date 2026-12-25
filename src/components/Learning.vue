@@ -400,5 +400,5 @@ function today() {
 .coaching { margin: 16px 0; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .coaching details[open] { width: 100%; }
 .coaching summary { cursor: pointer; font-size: 14px; }
-.coaching textarea { display: block; width: 100%; min-height: 92px; padding: 10px; margin: 10px 0; border: 1px solid #ddd; border-radius: 10px; }
+.coaching textarea { display: block; width: 100%; min-height: 92px; padding: 10px; margin: 10px 0; border: 1px solid var(--border); border-radius: 10px; }
 </style>

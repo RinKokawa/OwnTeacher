@@ -47,10 +47,10 @@ function check() {
 .pair section div { overflow-x: auto; font-size: 18px; }
 .pair :deep(.katex-display) { min-width: 100%; width: max-content; padding: 4px; }
 .pair p { text-align: center; color: var(--dim); margin: 24px 0; }
-input { margin: 8px 0 14px; display: block; width: 100%; padding: 14px; border-radius: 9px; border: 1px solid #caccc7; font: 16px Consolas, monospace; }
+input { margin: 8px 0 14px; display: block; width: 100%; padding: 14px; border-radius: 9px; border: 1px solid var(--border-hover); font: 16px Consolas, monospace; }
 input:focus { border-color: var(--ink); }
 p { line-height: 1.7; margin-bottom: 10px; }
-[role=status] { color: #964826; }
+[role=status] { color: var(--danger); }
 .buttons { display:flex; gap:16px; flex-wrap:wrap; margin-bottom:12px; }
 small { color: var(--dim); }
 </style>

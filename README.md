@@ -1,4 +1,4 @@
-# OwnTeacher 0.6.11
+# OwnTeacher 0.6.12
 
 **English** · [简体中文](README_zh.md)
 
@@ -34,6 +34,8 @@ The current interface is in **Simplified Chinese**. OwnTeacher uses Tauri 2, Vue
 - Incorrect answers return after 10 minutes. Consecutive correct answers schedule reviews after 1, 3, 7, 14, 30, then 60 days.
 - A backlog or recent errors can reduce the suggested daily load from three new segments to one or two. You can still continue.
 - The dashboard, saved exercises, and review scheduling work without a model. After review, resume your previous course.
+
+**Appearance.** Use the moon/sun button in the title bar to toggle dark and light mode. Settings → Appearance (设置 → 外观) also lets you follow the system theme (default). The preference is saved locally.
 
 **Course test.** Daily goals do not interrupt a chapter. Once all chapters are complete, open the last one to request a new paper from the selected tutor. It receives chapter objectives, per-skill performance, prior exercises and recent test outcomes to generate new applications, targeted practice and integrated tasks. Saved papers support offline grading and resume. Generating a replacement keeps past question prompts and formula targets for duplicate checks, not past grades. It does not change review intervals.
 

@@ -1,0 +1,107 @@
+:root {
+  color-scheme: light;
+  --canvas: #ffffff;
+  --ink: #20211f;
+  --text: #222321;
+  --body-text: #373832;
+  --secondary: #60625d;
+  --dim: #747670;
+  --subtle: #8a8c86;
+  --soft: #f7f7f5;
+  --muted-bg: #f1f1ef;
+  --hover: #ebebe8;
+  --faint: #efefed;
+  --rule: #e8e8e6;
+  --border: #dedfdc;
+  --border-hover: #bbbcb8;
+  --track: #e3e4df;
+  --bar: #63685e;
+  --scroll: #dededb;
+  --focus: #7a8b96;
+  --selection: #dfeafd;
+  --ink-hover: #3a3a38;
+  --code: #f5f5f3;
+  --grid: #f4f4f1;
+  --highlight: #f6f7f3;
+  --highlight-rule: #e9ece5;
+  --accent: #47735f;
+  --accent-bg: #eef3ee;
+  --accent-bar: #acc4b7;
+  --success: #236b46;
+  --success-bg: #f1f8f4;
+  --success-line: #96c3a6;
+  --warning: #80511c;
+  --warning-bg: #fcf4e9;
+  --danger: #a4442e;
+  --danger-bg: #fff4f0;
+  --danger-badge: #f8ded7;
+  --danger-line: #efbcad;
+  --veil: #24252340;
+  --icon-hover: #0000000e;
+  --icon-tint: #24252222;
+  --toast: #272825;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #191a1c;
+  --ink: #f0f0ed;
+  --text: #e5e5e2;
+  --body-text: #d6d7d3;
+  --secondary: #c1c3be;
+  --dim: #abaea9;
+  --subtle: #9b9e9a;
+  --soft: #212225;
+  --muted-bg: #2a2b2e;
+  --hover: #323337;
+  --faint: #2b2c2e;
+  --rule: #353639;
+  --border: #414346;
+  --border-hover: #636669;
+  --track: #404245;
+  --bar: #c4c8bf;
+  --scroll: #505256;
+  --focus: #a6c6d9;
+  --selection: #354c67;
+  --ink-hover: #d1d3cf;
+  --code: #282a2d;
+  --grid: #343639;
+  --highlight: #202724;
+  --highlight-rule: #343e38;
+  --accent: #98ceb1;
+  --accent-bg: #283b32;
+  --accent-bar: #66917c;
+  --success: #8dd9ae;
+  --success-bg: #1f352b;
+  --success-line: #416d56;
+  --warning: #f1c28a;
+  --warning-bg: #3b3024;
+  --danger: #ffa494;
+  --danger-bg: #3e2725;
+  --danger-badge: #593630;
+  --danger-line: #75433d;
+  --veil: #00000085;
+  --icon-hover: #ffffff12;
+  --icon-tint: #ffffff20;
+  --toast: #e9eae7;
+}
+
+:root[data-theme="dark"] :is(.illustration, .dash-cta img, .review-reminder img, .chat-empty img),
+:root[data-theme="dark"] .brand img {
+  filter: invert(1);
+  mix-blend-mode: screen;
+}
+:root[data-theme="dark"] .dialog,
+:root[data-theme="dark"] .course-actions,
+:root[data-theme="dark"] .model-menu {
+  background: var(--soft);
+  box-shadow: 0 0 0 1px var(--border), 0 16px 48px #0005;
+}
+:root[data-theme="dark"] .provider-mark [fill="#082DFF"] { fill: #899cff; }
+:root[data-theme="dark"] .provider-mark [fill="#4776ce"] { fill: #86adff; }
+:root[data-theme="dark"] .compose,
+:root[data-theme="dark"] .handwriting input,
+:root[data-theme="dark"] .quick-drill input,
+:root[data-theme="dark"] .exam input {
+  background: var(--soft);
+}

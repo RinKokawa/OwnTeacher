@@ -35,7 +35,7 @@ const headings: Record<string, string> = {
   review: '今日复习提醒',
   remove: '删除课程？',
   trash: '回收站',
-  settings: '助教设置',
+  settings: '设置',
   notes: '我的笔记',
   search: '搜索课程',
   stars: '我的收藏',

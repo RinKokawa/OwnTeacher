@@ -53,7 +53,7 @@ function check() {
 <style scoped>
 .quick-drill { margin: 12px 0; padding: 13px; border: 1px solid var(--rule); border-radius: 14px; line-height: 1.65; overflow-wrap: anywhere; }
 header { display: flex; justify-content: space-between; align-items: center; font-weight: 600; margin-bottom: 8px; }
-small { display: block; font-weight: 400; color: #73736d; }
+small { display: block; font-weight: 400; color: var(--dim); }
 .pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; margin: 10px 0; text-align: center; }
 .pair > div { background: var(--soft); padding: 6px; border-radius: 8px; }
 .pair small + small { margin-top: 16px; }
@@ -61,11 +61,11 @@ small { display: block; font-weight: 400; color: #73736d; }
 .formula :deep(.katex-display) { width: max-content; min-width: 100%; margin: 8px 0; padding: 3px; }
 input, .answers button { width: 100%; padding: 10px; border: 1px solid var(--rule); border-radius: 8px; }
 input { font: 14px Consolas, monospace; }
-input:focus { border-color: #555; }
+input:focus { border-color: var(--secondary); }
 .primary, .answers button, .mini { margin-top: 8px; font-size: 13px; }
 .answers button { display: flex; align-items: baseline; gap: 9px; text-align: left; line-height: 1.55; }
 .answers button:hover:not(:disabled) { background: var(--soft); }
-.answers button.right { color: #285842; background: #eff6f1; opacity: 1; }
-.answers button.wrong { color: #893a2c; background: #fff4f0; opacity: 1; }
+.answers button.right { color: var(--success); background: var(--success-bg); opacity: 1; }
+.answers button.wrong { color: var(--danger); background: var(--danger-bg); opacity: 1; }
 .result { margin-top: 12px; border-top: 1px solid var(--rule); padding-top: 10px; font-size: 13px; }
 </style>

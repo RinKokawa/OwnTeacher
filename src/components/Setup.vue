@@ -14,6 +14,7 @@ import { desktop, modelList } from '../api'
 import { engines, engineNames, type Engine } from '../model'
 import type { Workspace } from '../workspace'
 import ProviderIcon from './ProviderIcon.vue'
+import { theme, themes, setTheme } from '../theme'
 const props = defineProps<{ w: Workspace; settings?: boolean }>()
 const emit = defineEmits<{ done: [] }>()
 const selected = ref(props.w.selection.provider)
@@ -81,6 +82,13 @@ function confirm() {
       <h1>选择你的 AI 助教</h1>
       <p class="lead">选择本机的 Harness 和模型，之后可以在设置中更改。</p>
     </template>
+    <div v-if="settings" class="appearance">
+      <strong>外观</strong>
+      <div role="group" aria-label="外观模式">
+        <button v-for="(label, value) in themes" :key="value" :aria-pressed="theme === value"
+          @click="setTheme(value)">{{ label }}</button>
+      </div>
+    </div>
     <div class="labels">
       <strong>Harness</strong
       ><small>{{
@@ -172,3 +180,9 @@ function confirm() {
     </button>
   </div>
 </template>
+<style scoped>
+.appearance { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 20px; }
+.appearance div { padding: 3px; background: var(--muted-bg); border-radius: 9px; }
+.appearance button { border-radius: 7px; padding: 7px 12px; font-size: 13px; color: var(--secondary); }
+.appearance button[aria-pressed=true] { color: var(--ink); background: var(--canvas); box-shadow: 0 1px 3px #0002; }
+</style>

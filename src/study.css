@@ -2,7 +2,7 @@
   gap: 12px;
 }
 .navleft .titlebar {
-  background: linear-gradient(to right, var(--soft) var(--sidebar), white var(--sidebar));
+  background: linear-gradient(to right, var(--soft) var(--sidebar), var(--canvas) var(--sidebar));
 }
 .studying .brand {
   width: var(--sidebar);
@@ -10,15 +10,15 @@
 }
 .tools {
   gap: 9px;
-  color: #878982;
+  color: var(--subtle);
   font-size: 13px;
   min-width: 0;
 }
 .tools button:hover {
-  color: #171814;
+  color: var(--ink);
 }
 .tools .crumb {
-  color: #353733;
+  color: var(--body-text);
   max-width: 32vw;
 }
 .right-tools {
@@ -44,7 +44,7 @@
   flex-shrink: 0;
   border-right: 1px solid var(--rule);
   background: var(--soft);
-  color: #555651;
+  color: var(--secondary);
   padding: 14px 11px 16px;
 }
 .sidebar button {
@@ -58,7 +58,7 @@
   margin-bottom: 2px;
 }
 .sidebar button[aria-current='page'] {
-  background: #eaeae7;
+  background: var(--hover);
   color: var(--ink);
   font-weight: 600;
 }
@@ -68,20 +68,20 @@
 .sidebar button:hover,
 .course-row.active,
 .course-row:hover {
-  background: #ebebe8;
-  color: #242521;
+  background: var(--hover);
+  color: var(--ink);
 }
 .sidebar svg {
   width: 16.5px;
   height: 16.5px;
-  color: #797c76;
+  color: var(--dim);
 }
 .sidebar kbd {
   margin-left: auto;
   font:
     11px 'Segoe UI',
     sans-serif;
-  color: #989994;
+  color: var(--subtle);
 }
 .library {
   margin-block: 20px 12px;
@@ -92,7 +92,7 @@
   font-size: 12px;
   margin: 0 10px 9px;
   font-weight: 550;
-  color: #959691;
+  color: var(--subtle);
 }
 .course-row {
   display: flex;
@@ -120,11 +120,11 @@
   margin-right: 3px;
 }
 .course-row .course-more svg {
-  color: #868781;
+  color: var(--subtle);
 }
 .course-row .course-more:hover,
 .course-row .course-toggle:hover {
-  background: #0000000e;
+  background: var(--icon-hover);
 }
 .course-toggle svg {
   width: 14px;
@@ -141,7 +141,7 @@
 .course-actions {
   position: fixed;
   padding: 5px;
-  background: white;
+  background: var(--canvas);
   border-radius: 11px;
   box-shadow:
     0 6px 22px #25241d1c,
@@ -163,15 +163,15 @@
   background: var(--soft);
 }
 .course-actions .remove-course {
-  color: #b2352b;
+  color: var(--danger);
 }
 .course-actions .remove-course:hover {
-  background: #fff1ee;
+  background: var(--danger-bg);
 }
 .trash-description {
   overflow-wrap: anywhere;
   line-height: 1.8;
-  color: #555650;
+  color: var(--secondary);
 }
 .delete-actions {
   display: flex;
@@ -229,21 +229,21 @@
 .chapters button {
   padding-left: 20px;
   font-size: 13px;
-  color: #787975;
+  color: var(--dim);
   gap: 8px;
   height: 33px;
 }
 .chapters button.current {
   font-weight: 600;
-  color: #22231e;
+  color: var(--ink);
 }
 .chapters svg {
   width: 13px;
   height: 13px;
 }
 .chapters .current svg {
-  color: #242522;
-  fill: #24252222;
+  color: var(--ink);
+  fill: var(--icon-tint);
 }
 .viewer {
   min-width: 0;
@@ -261,14 +261,14 @@
 .status {
   gap: 8px;
   font-size: 13px;
-  color: #82837e;
+  color: var(--dim);
 }
 .eyebrow i {
   margin: 0 3px;
   height: 3px;
   width: 3px;
   border-radius: 50%;
-  background: #bcbdb8;
+  background: var(--border-hover);
 }
 article h1 {
   font-size: clamp(26px, 2.35vw, 36px);
@@ -281,13 +281,13 @@ article h1 {
 .objective {
   font-size: 15px;
   line-height: 1.85;
-  color: #777873;
+  color: var(--dim);
   overflow-wrap: anywhere;
   padding-bottom: 25px;
   border-bottom: 1px solid var(--rule);
 }
 .prose {
-  color: #373832;
+  color: var(--body-text);
   line-height: 1.88;
   overflow-wrap: anywhere;
 }
@@ -319,9 +319,9 @@ article h1 {
   padding-left: 1.6em;
 }
 .prose blockquote {
-  border-left: 3px solid #c8c9c5;
+  border-left: 3px solid var(--border-hover);
   padding: 5px 16px;
-  color: #676a63;
+  color: var(--secondary);
 }
 .prose blockquote p {
   margin: 0;
@@ -339,13 +339,13 @@ article h1 {
   min-width: 100%;
 }
 .math-inline .katex { font-size: 1.1em; }
-.math-example { color: #436653; }
+.math-example { color: var(--accent); }
 .math-fallback { overflow-wrap: anywhere; }
 .pick-list code, .prompt code, .assess h1 code,
 .prose code,
 .prose pre,
 .lab-dialog pre {
-  background: #f5f5f3;
+  background: var(--code);
   padding: 2px 5px;
   border-radius: 5px;
   font-family: Consolas, monospace;
@@ -392,7 +392,7 @@ article h1 {
 .skeleton i {
   display: block;
   height: 12px;
-  background: #f1f1ee;
+  background: var(--muted-bg);
   border-radius: 6px;
   margin-top: 18px;
   animation: pulse 2s ease infinite alternate;
@@ -442,20 +442,20 @@ article h1 {
 }
 .tabs {
   padding: 12px 15px;
-  border-bottom: 1px solid #f0f0ed;
+  border-bottom: 1px solid var(--muted-bg);
   gap: 5px;
 }
 .tabs button {
   font-size: 13.5px;
   height: 31px;
   padding: 0 11px;
-  color: #767773;
+  color: var(--dim);
   border-radius: 7px;
 }
 .tabs .on,
 .experiment-mode.on {
-  background: #f0f0ed;
-  color: #252523;
+  background: var(--muted-bg);
+  color: var(--ink);
   font-weight: 550;
 }
 .discussion {
@@ -476,7 +476,7 @@ article h1 {
 .chat-empty p {
   line-height: 1.76;
   font-size: 13.5px;
-  color: #7b7c77;
+  color: var(--dim);
   margin-bottom: 18px;
 }
 .chat-empty button {
@@ -487,7 +487,7 @@ article h1 {
   gap: 12px;
   border: 1px solid var(--rule);
   border-radius: 9px;
-  color: #62645e;
+  color: var(--secondary);
 }
 .chat-empty button:hover {
   background: var(--soft);
@@ -509,7 +509,7 @@ article h1 {
 }
 .message.user-message {
   padding: 10px 14px;
-  background: #f1f1ef;
+  background: var(--muted-bg);
   border-radius: 16px 16px 5px 16px;
   max-width: 90%;
   margin-left: auto;
@@ -524,7 +524,7 @@ article h1 {
 .compose {
   margin: 15px;
   padding: 14px 12px 11px;
-  border: 1px solid #dadbd7;
+  border: 1px solid var(--border);
   box-shadow: 0 2px 6px #21211c08;
   border-radius: 16px;
 }
@@ -543,19 +543,19 @@ article h1 {
   min-width: 0;
   padding: 7px 3px;
   border-radius: 6px;
-  color: #51524d;
+  color: var(--secondary);
 }
 .experiment-mode {
   font-size: 12px;
   padding: 7px 8px;
   border-radius: 8px;
-  color: #63645f;
+  color: var(--secondary);
   gap: 4px;
   margin-left: auto;
 }
 .send {
-  background: #22231f;
-  color: #fff;
+  background: var(--ink);
+  color: var(--canvas);
   width: 31px;
   height: 31px;
   border-radius: 50%;
@@ -626,7 +626,7 @@ article h1 {
     display: none;
   }
   .navleft .titlebar {
-    background: white;
+    background: var(--canvas);
   }
   .sidebar,
   .assistant {
@@ -638,7 +638,7 @@ article h1 {
   .assistant {
     left: auto;
     right: 0;
-    background: white;
+    background: var(--canvas);
     z-index: 1;
   }
 }
