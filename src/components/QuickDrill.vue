@@ -63,7 +63,17 @@ input, .answers button { width: 100%; padding: 10px; border: 1px solid var(--rul
 input { font: 14px Consolas, monospace; }
 input:focus { border-color: var(--secondary); }
 .primary, .answers button, .mini { margin-top: 8px; font-size: 13px; }
-.answers button { display: flex; align-items: baseline; gap: 9px; text-align: left; line-height: 1.55; }
+.answers button {
+  display: grid;
+  grid-template-columns: 1em minmax(0, 1fr);
+  align-items: baseline;
+  gap: 9px;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.55;
+}
+.answers button > span { overflow-wrap: anywhere; overflow-x: auto; }
+.answers button :deep(code) { white-space: pre-wrap; }
 .answers button:hover:not(:disabled) { background: var(--soft); }
 .answers button.right { color: var(--success); background: var(--success-bg); opacity: 1; }
 .answers button.wrong { color: var(--danger); background: var(--danger-bg); opacity: 1; }
