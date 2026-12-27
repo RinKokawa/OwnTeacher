@@ -260,8 +260,7 @@ export function useWorkspace() {
     const copy = JSON.parse(JSON.stringify(item)) as Lesson
     return persist(item.id, () => api.saveLesson(copy))
   }
-  function editNote(body: string) {
-    const id = currentId.value
+  function editNote(body: string, id = currentId.value) {
     notes[id] = body
     return persist('note.' + id, () => api.writeNote(id, body))
   }
@@ -418,11 +417,11 @@ export function useWorkspace() {
   }
 
   const unitKey = computed(() => currentId.value + '-' + chapter.value)
-  async function run(task: StudyTask, question = '') {
-    const item = course.value!
+  async function run(task: StudyTask, question = '', reading?: { item: Lesson; index: number; page: string }) {
+    const item = reading?.item ?? course.value!
     const id = item.id,
-      index = chapter.value,
-      key = unitKey.value
+      index = reading?.index ?? chapter.value,
+      key = id + '-' + index
     if (pending[id] || !connected.value) return
     failures[key] = undefined
     pending[id] = task
@@ -431,7 +430,7 @@ export function useWorkspace() {
       if (task !== 'teach' && question.trim())
         item.messages.push({ role: 'user', text: question.trim(), unit: index })
       if (!(await commit(item))) throw Error('未能保存课程，已暂停请求。')
-      const raw = await api.ask({ ...agent, id, task, unit: index, context: learnerContext(item.profile, item) })
+      const raw = await api.ask({ ...agent, id, task, unit: index, page: reading?.page, context: learnerContext(item.profile, item) })
       if (task === 'teach') {
         const unit = item.units[index]
         unit.learning = parseCards(raw, !!unit.body)

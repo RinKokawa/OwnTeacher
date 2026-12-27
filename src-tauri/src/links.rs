@@ -1,6 +1,6 @@
 use crate::storage::Reply;
 use tauri::Url;
-fn checked(value: &str) -> Reply<Url> {
+pub(crate) fn checked(value: &str) -> Reply<Url> {
     let url = Url::parse(value).map_err(|_| "无效的资料地址")?;
     if value.len() > 1800
         || url.scheme() != "https"
@@ -31,8 +31,11 @@ fn checked(value: &str) -> Reply<Url> {
     }
     Ok(url)
 }
-pub fn open(value: &str) -> Reply<()> {
+pub fn open(app: &tauri::AppHandle, value: &str) -> Reply<()> {
     let url = checked(value)?;
+    if crate::video::is_video(&url) {
+        return crate::video::open(app, url, None);
+    }
     #[cfg(windows)]
     {
         use std::ptr::null;

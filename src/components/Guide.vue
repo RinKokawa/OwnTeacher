@@ -3,8 +3,8 @@ import { inlineMarkdown } from '../render'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import {
   ArrowUpRight,
+  PanelRightOpen,
   BookOpen,
-  PlayCircle,
   Search,
   ChevronDown,
   RefreshCw,
@@ -12,7 +12,10 @@ import {
   Undo2,
   LoaderCircle,
 } from 'lucide-vue-next'
-import { openResource } from '../api'
+import { openResource, playVideo, videoProgress } from '../api'
+import { progressLabel } from '../playback'
+import { readWithTools } from '../reader'
+import VideoRing from './VideoRing.vue'
 import { autoPlatform, searchShortcuts, type Platform } from '../resources'
 import { discover, recommended, maxLinks, type Mode } from '../discovery'
 import type { Workspace } from '../workspace'
@@ -21,6 +24,12 @@ const automatic = autoPlatform(Intl.DateTimeFormat().resolvedOptions().timeZone,
 const channel = computed(() => (w.platform === 'auto' ? automatic : w.platform))
 const saved = computed(() => w.unit?.recommendations?.[channel.value])
 const links = computed(() => recommended(w.course!.title, w.unit!, channel.value))
+const references = computed(() => links.value.map(link => {
+  const video = link.kind === '哔哩哔哩' || link.kind === 'YouTube'
+  const progress = video ? videoProgress(w.unitKey, link.url) : undefined
+  const hint = progress ? (progress.complete ? '已看完' : '内置播放') + ' · ' + progressLabel(progress) : ''
+  return { ...link, video, progress, hint: hint || (video ? '内置播放' : '在阅读窗口打开 · ' + link.url) }
+}))
 const shortcuts = computed(() => searchShortcuts(w.course!.title, w.unit!, channel.value))
 const busy = ref<Mode | null>(null)
 const status = ref('')
@@ -65,9 +74,11 @@ function reset() {
   status.value = ''
   void w.commit(w.course)
 }
-async function visit(url: string) {
+async function visit(url: string, video?: boolean) {
   try {
-    await openResource(url)
+    if (video) await playVideo(url, w.unitKey)
+    else if (video === false) await readWithTools(w, url)
+    else await openResource(url)
   } catch (e) {
     w.toast(String(e))
   }
@@ -129,19 +140,15 @@ async function visit(url: string) {
     <p v-else class="focus">先看一个例子，试着用自己的话解释「{{ w.unit?.title }}」。</p>
     <button
       class="reference"
-      v-for="link in links"
-      :key="link.url"
-      :title="link.url"
-      @click="visit(link.url)"
+      v-for="link in references"
+      :key="w.unitKey + link.url"
+      :title="link.hint"
+      @click="visit(link.url, link.video)"
     >
-      <PlayCircle v-if="link.kind === '哔哩哔哩' || link.kind === 'YouTube'" :size="18" /><BookOpen
-        v-else
-        :size="17"
-      />
-      <span
-        ><small>{{ link.kind }}</small
-        >{{ link.title }}</span
-      ><ArrowUpRight :size="15" />
+      <VideoRing v-if="link.video" :progress="link.progress" />
+      <BookOpen v-else :size="17" />
+      <span><small>{{ link.kind }}</small>{{ link.title }}</span>
+      <PanelRightOpen v-if="!link.video" :size="15" />
     </button>
     <p v-if="busy || status" class="guide-status" role="status">
       {{ busy ? '正在查找本节资料…' : status }}
