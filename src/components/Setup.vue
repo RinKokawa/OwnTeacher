@@ -10,7 +10,7 @@ import {
   RefreshCw,
   PenLine,
 } from 'lucide-vue-next'
-import { desktop, modelList } from '../api'
+import { assistant, desktop, modelList } from '../api'
 import { engines, engineNames, type Engine } from '../model'
 import type { Workspace } from '../workspace'
 import ProviderIcon from './ProviderIcon.vue'
@@ -89,7 +89,7 @@ function confirm() {
     <template v-if="!settings">
       <img class="illustration" src="/reading.svg" alt="" />
       <h1>选择你的 AI 助教</h1>
-      <p class="lead">选择本机的 Harness 和模型，之后可以在设置中更改。</p>
+      <p class="lead">{{ desktop ? '选择本机的 Harness 和模型，之后可以在设置中更改。' : assistant ? '选择云端助教和模型，之后可以在设置中更改。' : '选择 AI 助教和模型，之后可以在设置中更改。' }}</p>
     </template>
     <div v-if="settings" class="appearance">
       <strong>外观</strong>
@@ -120,13 +120,17 @@ function confirm() {
         @change="finishHex" @keydown.enter.prevent="finishHex" />
     </div>
     <div class="labels">
-      <strong>Harness</strong
+      <strong>{{ desktop ? 'Harness' : '助教' }}</strong
       ><small>{{
-        !desktop
+        !assistant
           ? '浏览器预览'
-          : w.available.length
-            ? '已检测到 ' + w.available.length + ' 个本地工具'
-            : '未检测到本地工具'
+          : desktop
+            ? w.available.length
+              ? '已检测到 ' + w.available.length + ' 个本地工具'
+              : '未检测到本地工具'
+            : w.available.length
+              ? '云端已连接 ' + w.available.length + ' 个助教'
+              : '云端助教暂不可用'
       }}</small>
     </div>
     <div class="providers">
@@ -135,10 +139,12 @@ function confirm() {
         :key="name"
         :class="{ chosen: selected === name }"
         :aria-pressed="selected === name"
-        :disabled="desktop && !w.available.includes(name)"
+        :disabled="assistant && !w.available.includes(name)"
         @click="selected = name"
         :title="
-          desktop && !w.available.includes(name) ? '请先安装 CLI 并重启应用' : engineNames[name]
+          assistant && !w.available.includes(name)
+            ? desktop ? '请先安装 CLI 并重启应用' : '当前服务未提供该助教'
+            : engineNames[name]
         "
       >
         <ProviderIcon :name="name" /><span>{{ engineNames[name] }}</span
@@ -157,9 +163,9 @@ function confirm() {
           v-for="name in engines.slice(3)"
           :key="name"
           :value="name"
-          :disabled="desktop && !w.available.includes(name)"
+          :disabled="assistant && !w.available.includes(name)"
         >
-          {{ engineNames[name] }}{{ desktop && !w.available.includes(name) ? ' · 未安装' : '' }}
+          {{ engineNames[name] }}{{ assistant && !w.available.includes(name) ? (desktop ? ' · 未安装' : ' · 不可用') : '' }}
         </option></select
       ><ChevronDown :size="15" />
     </label>
@@ -202,8 +208,14 @@ function confirm() {
         </div>
       </div>
     </div>
-    <p v-if="!desktop || !w.available.length" class="muted helper">
-      生成小测和课程需要桌面版。请先安装并登录对应的 CLI，随后重启应用。
+    <p v-if="!assistant || !w.available.length" class="muted helper">
+      {{
+        desktop
+          ? '生成小测和课程需要桌面版。请先安装并登录对应的 CLI，随后重启应用。'
+          : assistant
+            ? '云端助教暂时不可用，请稍后再试。'
+            : '生成小测和课程需要连接助教服务，或使用桌面版。'
+      }}
     </p>
     <button class="primary wide" @click="confirm">
       {{ settings ? '保存设置' : '继续' }}<ArrowRight v-if="!settings" :size="17" />

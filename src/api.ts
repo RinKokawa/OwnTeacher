@@ -1,69 +1,33 @@
-import { invoke, isTauri } from '@tauri-apps/api/core'
-import type { Engine, Lesson, Selection, Task, Goal, Response } from './model'
-export const desktop = isTauri()
-type Workspace = {
-  root: string
-  lessons: Lesson[]
-  engines: { name: Engine; available: boolean }[]
-}
-function call<T>(command: string, params: object = {}) {
-  const key = (window as Window & { __OWNTEACHER_KEY__?: string }).__OWNTEACHER_KEY__
-  return invoke<T>(command, { key, ...params })
-}
-export type UpdateReport = {
-  source: 'GitHub' | 'Gitee'
-  release: { tag: string; notes: string } | null
-  error: string | null
-  newer: boolean
-}
-export const checkUpdates = () => call<UpdateReport[]>('check_updates')
-export const openRelease = (source: UpdateReport['source'], tag: string) =>
-  call<void>('open_release', { source, tag })
+import type { Engine, Lesson } from './model'
+import { createBridge } from './bridge/index.ts'
+import type { AskRequest, UpdateReport } from './bridge/index.ts'
 
-export async function loadWorkspace(): Promise<Workspace> {
-  if (desktop) return call('load_workspace')
-  const lessons = Object.keys(localStorage)
-    .filter((k) => k.startsWith('ot.course.'))
-    .map((k) => JSON.parse(localStorage.getItem(k)!))
-  return { root: '浏览器预览 · 数据仅保存在当前浏览器', lessons, engines: [] }
-}
-export async function saveLesson(lesson: Lesson) {
-  if (desktop) return call<void>('save_lesson', { lesson })
-  localStorage.setItem('ot.course.' + lesson.id, JSON.stringify(lesson))
-}
-export async function setTrashed(item: Lesson, deletedAt: number | null) {
-  if (desktop) return call<void>('set_trashed', { id: item.id, deletedAt })
-  return saveLesson({ ...item, deletedAt })
-}
-export async function readNote(id: string) {
-  return desktop ? call<string>('read_note', { id }) : localStorage.getItem('ot.note.' + id) || ''
-}
-export async function writeNote(id: string, body: string) {
-  if (desktop) return call<void>('save_note', { id, body })
-  localStorage.setItem('ot.note.' + id, body)
-}
-export const ask = (
-  request: Selection & {
-    id: string
-    task: Task
-    context?: string
-    revision?: string
-    handwriting?: boolean
-    drill?: number
-    unit?: number
-    responses?: Response[]
-  } & Partial<Goal>,
-) => call<string>('ask', { request })
-export const modelList = (provider: Engine) =>
-  desktop ? call<string[]>('list_models', { provider }) : Promise.resolve<string[]>([])
-export const windowAction = (action: string) =>
-  desktop ? call<boolean>('window_action', { action }) : Promise.resolve(false)
+export type { AskRequest, UpdateReport } from './bridge/index.ts'
+
+// 所有界面对后端的调用都走这里：桌面版是 Tauri IPC，网页/移动端是 HTTP，本地预览是 localStorage。
+export const bridge = createBridge()
+/** 是否是 Tauri 桌面外壳（决定窗口按钮、更新检查、数据目录提示是否出现）。 */
+export const desktop = bridge.native
+/** 是否有可用的助教通道（本机 CLI 或部署的后端）；浏览器本地预览为 false。 */
+export const assistant = bridge.assistant
+
+export const checkUpdates = () => bridge.checkUpdates()
+export const openRelease = (source: UpdateReport['source'], tag: string) =>
+  bridge.openRelease(source, tag)
+
+export const loadWorkspace = () => bridge.loadWorkspace()
+export const saveLesson = (lesson: Lesson) => bridge.saveLesson(lesson)
+export const setTrashed = (item: Lesson, deletedAt: number | null) =>
+  bridge.setTrashed(item, deletedAt)
+export const readNote = (id: string) => bridge.readNote(id)
+export const writeNote = (id: string, body: string) => bridge.writeNote(id, body)
+
+export const ask = (request: AskRequest) => bridge.ask(request)
+export const modelList = (provider: Engine) => bridge.modelList(provider)
+export const windowAction = (action: string) => bridge.windowAction(action)
 export const searchMaterials = (term: string, video: boolean) =>
-  call<import('./resources').Link[]>('search_materials', { term, video })
+  bridge.searchMaterials(term, video)
 export const openMaterial = (id: string, unit: number, url: string) =>
-  call<void>('open_material', { id, unit, url })
-export async function openResource(url: string) {
-  if (desktop) return call<void>('open_resource', { url })
-  window.open(url, '_blank', 'noopener,noreferrer')
-}
-export const cancel = (id: string) => call<void>('cancel', { id })
+  bridge.openMaterial(id, unit, url)
+export const openResource = (url: string) => bridge.openResource(url)
+export const cancel = (id: string) => bridge.cancel(id)

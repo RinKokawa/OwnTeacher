@@ -1,0 +1,59 @@
+import { invoke } from '@tauri-apps/api/core'
+import type { Engine, Lesson } from '../model.ts'
+import type { Link } from '../resources.ts'
+import type { AskRequest, Bridge, UpdateReport, WorkspaceState } from './types.ts'
+
+function call<T>(command: string, params: object = {}) {
+  const key = (window as Window & { __OWNTEACHER_KEY__?: string }).__OWNTEACHER_KEY__
+  return invoke<T>(command, { key, ...params })
+}
+
+// 桌面版：和重构前完全相同的 Tauri IPC 命令。
+export class TauriBridge implements Bridge {
+  readonly kind = 'tauri' as const
+  readonly native = true
+  readonly assistant = true
+
+  loadWorkspace() {
+    return call<WorkspaceState>('load_workspace')
+  }
+  async saveLesson(lesson: Lesson) {
+    await call<void>('save_lesson', { lesson })
+  }
+  async setTrashed(item: Lesson, deletedAt: number | null) {
+    await call<void>('set_trashed', { id: item.id, deletedAt })
+  }
+  readNote(id: string) {
+    return call<string>('read_note', { id })
+  }
+  async writeNote(id: string, body: string) {
+    await call<void>('save_note', { id, body })
+  }
+  ask(request: AskRequest) {
+    return call<string>('ask', { request })
+  }
+  async cancel(id: string) {
+    await call<void>('cancel', { id })
+  }
+  modelList(provider: Engine) {
+    return call<string[]>('list_models', { provider })
+  }
+  windowAction(action: string) {
+    return call<boolean>('window_action', { action })
+  }
+  checkUpdates() {
+    return call<UpdateReport[]>('check_updates')
+  }
+  async openRelease(source: UpdateReport['source'], tag: string) {
+    await call<void>('open_release', { source, tag })
+  }
+  searchMaterials(term: string, video: boolean) {
+    return call<Link[]>('search_materials', { term, video })
+  }
+  async openMaterial(id: string, unit: number, url: string) {
+    await call<void>('open_material', { id, unit, url })
+  }
+  async openResource(url: string) {
+    await call<void>('open_resource', { url })
+  }
+}

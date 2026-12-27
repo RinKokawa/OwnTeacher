@@ -12,7 +12,7 @@ import {
   Undo2,
   LoaderCircle,
 } from 'lucide-vue-next'
-import { desktop, openResource, openMaterial, searchMaterials } from '../api'
+import { assistant, openResource, openMaterial, searchMaterials } from '../api'
 import { findMaterials, initialTerm, libraryVersion } from '../materials'
 import type { Link } from '../resources'
 import { autoPlatform, searchShortcuts, type Platform } from '../resources'
@@ -52,7 +52,7 @@ async function find(mode: Mode) {
   const item = w.course
   const unit = w.unit
   if (!item || !unit || busy.value) return
-  if (desktop && !keyword.value.trim()) { status.value = '请先填写公开关键词。'; return }
+  if (assistant && !keyword.value.trim()) { status.value = '请先填写公开关键词。'; return }
   const selected = channel.value
   const job = new AbortController()
   request = job
@@ -60,7 +60,7 @@ async function find(mode: Mode) {
   status.value = ''
   try {
     const index = w.chapter
-    const result = desktop
+    const result = assistant
       ? await findMaterials(item.title, unit, selected, links.value, mode, job.signal, {
           search: searchMaterials, wiki: lookup,
           rank: assist.value && w.connected
@@ -91,7 +91,7 @@ function reset() {
   void w.commit(w.course)
 }
 function visitLink(link: Link) {
-  if (!link.source || !desktop) return visit(link.url)
+  if (!link.source || !assistant) return visit(link.url)
   external.value = link
   dialog.value?.showModal()
 }
@@ -164,7 +164,7 @@ async function visit(url: string) {
     </div>
     <p v-if="w.unit?.focus" class="focus" v-html="inlineMarkdown(w.unit.focus)" />
     <p v-else class="focus">先看一个例子，试着用自己的话解释「{{ w.unit?.title }}」。</p>
-    <details v-if="desktop" class="material-options">
+    <details v-if="assistant" class="material-options">
       <summary>检索设置 · 网页{{ channel === 'bili' ? '、B 站' : '' }}、Library{{ assist && w.connected ? ' · 助教筛选' : '' }}</summary>
       <label>公开关键词<input v-model="keyword" :disabled="!!busy" maxlength="70" placeholder="输入要搜索的主题" /></label>
       <label><input v-model="assist" type="checkbox" :disabled="!!busy || !w.connected" />助教筛选{{ w.connected ? '' : '（未连接）' }}</label>

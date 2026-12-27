@@ -51,7 +51,7 @@ export function useWorkspace() {
   const available = ref<Engine[]>([])
   const selection = ref<Selection>({ provider: 'pi', model: '' })
   const connected = computed(
-    () => api.desktop && available.value.includes(selection.value.provider),
+    () => api.assistant && available.value.includes(selection.value.provider),
   )
   const pending = reactive<Record<string, StudyTask | 'exam' | 'materials' | undefined>>({})
   const examError = reactive<Record<string, string | undefined>>({})
@@ -261,7 +261,7 @@ export function useWorkspace() {
       const known =
         saved &&
         engines.includes(saved.provider) &&
-        (!api.desktop || available.value.includes(saved.provider))
+        (!api.assistant || available.value.includes(saved.provider))
       selection.value = known
         ? { provider: saved.provider, model: saved.model }
         : { provider: available.value[0] ?? 'pi', model: '' }
