@@ -34,6 +34,7 @@ const RELEASES = {
 export class HttpBridge implements Bridge {
   readonly kind = 'http' as const
   readonly native = false
+  readonly mobile = false
   readonly assistant = true
   private readonly base: string
   private readonly doFetch: typeof fetch

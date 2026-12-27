@@ -68,7 +68,12 @@ pub(crate) fn launch(url: Url) -> Reply<()> {
             return Err("无法打开默认浏览器".into());
         }
     }
-    #[cfg(not(windows))]
+    #[cfg(any(target_os = "ios", target_os = "android"))]
+    {
+        // Mobile cannot spawn a browser process; ask the system to open the link.
+        tauri_plugin_opener::open_url(url.as_str(), None::<&str>).map_err(|e| e.to_string())?;
+    }
+    #[cfg(all(not(windows), not(any(target_os = "ios", target_os = "android"))))]
     {
         let app = if cfg!(target_os = "macos") {
             "open"

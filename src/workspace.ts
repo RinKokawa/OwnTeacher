@@ -264,7 +264,7 @@ export function useWorkspace() {
         (!api.assistant || available.value.includes(saved.provider))
       selection.value = known
         ? { provider: saved.provider, model: saved.model }
-        : { provider: available.value[0] ?? 'pi', model: '' }
+        : { provider: available.value[0] ?? (api.mobile ? 'minimax' : 'pi'), model: '' }
       screen.value = course.value ? 'study' : !known ? 'setup' : 'goal'
       if (screen.value === 'study') showOverview()
     } catch (e) {

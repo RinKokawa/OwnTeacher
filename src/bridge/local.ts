@@ -9,6 +9,7 @@ function open(url: string) {
 export class LocalBridge implements Bridge {
   readonly kind = 'local' as const
   readonly native = false
+  readonly mobile = false
   readonly assistant = false
 
   async loadWorkspace(): Promise<WorkspaceState> {

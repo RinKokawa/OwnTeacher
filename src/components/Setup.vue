@@ -10,7 +10,7 @@ import {
   RefreshCw,
   PenLine,
 } from 'lucide-vue-next'
-import { assistant, desktop, modelList, connectProvider, disconnectProvider } from '../api'
+import { assistant, desktop, mobile, modelList, connectProvider, disconnectProvider } from '../api'
 import { engines, engineNames, type Engine } from '../model'
 import type { Workspace } from '../workspace'
 import ProviderIcon from './ProviderIcon.vue'
@@ -26,7 +26,7 @@ function finishHex() {
   if (parseAccent(hex.value)) pickColor(hex.value)
   else hex.value = customColor.value.toUpperCase()
 }
-const selected = ref(props.w.selection.provider)
+const selected = ref(mobile ? 'minimax' : props.w.selection.provider)
 const picks = ref<Record<Engine, string>>({
   qwen: '',
   agy: '',
@@ -36,14 +36,14 @@ const picks = ref<Record<Engine, string>>({
   minimax: '',
   [props.w.selection.provider]: props.w.selection.model,
 })
-// 第三方平台（目前只有 MiniMax 国内站）在桌面版里用 API Key 登录，不依赖本机 CLI。
-const thirdParty = computed(() => desktop && selected.value === 'minimax')
+// 第三方平台（目前只有 MiniMax 国内站）在桌面版和手机版里用 API Key 登录，不依赖本机 CLI。
+const thirdParty = computed(() => (desktop || mobile) && selected.value === 'minimax')
 const key = ref('')
 const connecting = ref(false)
 const keyError = ref('')
 function blocked(name: Engine) {
   if (!assistant) return false
-  if (desktop && name === 'minimax') return false
+  if ((desktop || mobile) && name === 'minimax') return false
   return !props.w.available.includes(name)
 }
 async function connect() {
@@ -95,7 +95,7 @@ async function refresh() {
   loading.value = true
   problem.value = ''
   keyError.value = ''
-  if (selected.value === 'minimax' && desktop && !props.w.available.includes('minimax')) {
+  if (selected.value === 'minimax' && (desktop || mobile) && !props.w.available.includes('minimax')) {
     loading.value = false
     return
   }
@@ -132,7 +132,7 @@ function confirm() {
     <template v-if="!settings">
       <img class="illustration" src="/reading.svg" alt="" />
       <h1>选择你的 AI 助教</h1>
-      <p class="lead">{{ desktop ? '选择本机的 Harness 和模型，之后可以在设置中更改。' : assistant ? '选择云端助教和模型，之后可以在设置中更改。' : '选择 AI 助教和模型，之后可以在设置中更改。' }}</p>
+      <p class="lead">{{ mobile ? '用 MiniMax 开放平台的 API Key 登录后即可开始，之后可以在设置中更改。' : desktop ? '选择本机的 Harness 和模型，之后可以在设置中更改。' : assistant ? '选择云端助教和模型，之后可以在设置中更改。' : '选择 AI 助教和模型，之后可以在设置中更改。' }}</p>
     </template>
     <div v-if="settings" class="appearance">
       <strong>外观</strong>
@@ -162,7 +162,7 @@ function confirm() {
         @input="hex = ($event.target as HTMLInputElement).value; if (parseAccent(hex)) setCustomColor(hex)"
         @change="finishHex" @keydown.enter.prevent="finishHex" />
     </div>
-    <div class="labels">
+    <div v-if="!mobile" class="labels">
       <strong>{{ desktop ? 'Harness' : '助教' }}</strong
       ><small>{{
         !assistant
@@ -176,7 +176,7 @@ function confirm() {
               : '云端助教暂不可用'
       }}</small>
     </div>
-    <div class="providers">
+    <div v-if="!mobile" class="providers">
       <button
         v-for="name in engines.slice(0, 3)"
         :key="name"
@@ -194,7 +194,7 @@ function confirm() {
         ><i v-if="selected === name"><Check :size="11" :stroke-width="3" /></i>
       </button>
     </div>
-    <label class="more-tools" :class="{ chosen: engines.slice(3).includes(selected) }">
+    <label v-if="!mobile" class="more-tools" :class="{ chosen: engines.slice(3).includes(selected) }">
       <ProviderIcon v-if="engines.slice(3).includes(selected)" :name="selected" />
       <select
         aria-label="更多 Harness"
@@ -218,7 +218,7 @@ function confirm() {
         ><small>{{ w.available.includes('minimax') ? '已登录' : '使用 API Key 登录' }}</small>
       </div>
       <div v-if="w.available.includes('minimax')" class="third-party-row">
-        <span class="key-state">已连接，密钥只保存在这台电脑</span>
+        <span class="key-state">已连接，密钥只保存在这台设备</span>
         <button class="outline" :disabled="connecting" @click="disconnect">退出登录</button>
       </div>
       <template v-else>
@@ -284,7 +284,7 @@ function confirm() {
         </div>
       </div>
     </div>
-    <p v-if="!assistant || !w.available.length" class="muted helper">
+    <p v-if="!assistant || (!w.available.length && !(mobile && thirdParty))" class="muted helper">
       {{
         desktop
           ? '生成小测和课程需要桌面版。请先安装并登录对应的 CLI，随后重启应用。'

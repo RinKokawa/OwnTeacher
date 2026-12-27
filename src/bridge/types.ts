@@ -32,6 +32,8 @@ export interface Bridge {
   readonly kind: 'tauri' | 'http' | 'local'
   /** Tauri 桌面外壳：自绘标题栏的窗口按钮、更新检查、数据目录提示只在这时为真。 */
   readonly native: boolean
+  /** iOS / Android 上的 Tauri 外壳：能登录第三方平台和对话，但没有桌面窗口功能。 */
+  readonly mobile: boolean
   /** 能真正请求 AI 助教（本机 CLI 或云端服务）；浏览器本地预览为 false。 */
   readonly assistant: boolean
 

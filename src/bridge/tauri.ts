@@ -8,11 +8,18 @@ function call<T>(command: string, params: object = {}) {
   return invoke<T>(command, { key, ...params })
 }
 
-// 桌面版：和重构前完全相同的 Tauri IPC 命令。
+// Tauri 外壳（桌面或手机）：桌面用和重构前完全相同的 IPC 命令；手机上 native 为 false，
+// 不显示自绘标题栏按钮、更新检查和桌面数据目录提示。
 export class TauriBridge implements Bridge {
   readonly kind = 'tauri' as const
-  readonly native = true
+  readonly native: boolean
+  readonly mobile: boolean
   readonly assistant = true
+
+  constructor(native = true) {
+    this.native = native
+    this.mobile = !native
+  }
 
   loadWorkspace() {
     return call<WorkspaceState>('load_workspace')
@@ -45,6 +52,7 @@ export class TauriBridge implements Bridge {
     return call<EngineStatus[]>('disconnect_provider', { provider })
   }
   windowAction(action: string) {
+    if (!this.native) return Promise.resolve(false)
     return call<boolean>('window_action', { action })
   }
   checkUpdates() {

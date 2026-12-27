@@ -31,8 +31,13 @@ function token(): string | null {
   }
 }
 
+/** iOS / Android（包括 iPad 的桌面模式 UA 也会带 Macintosh，但触屏可识别另外处理）。 */
+export function isMobilePlatform(userAgent = typeof navigator !== 'undefined' ? navigator.userAgent : ''): boolean {
+  return /iPhone|iPad|iPod|Android/i.test(userAgent)
+}
+
 export function createBridge(): Bridge {
-  if (isTauri()) return new TauriBridge()
+  if (isTauri()) return new TauriBridge(!isMobilePlatform())
   const api = configuredApi()
   if (api) return new HttpBridge({ baseUrl: api, token })
   return new LocalBridge()

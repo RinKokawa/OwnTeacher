@@ -122,6 +122,6 @@ npm run installer
 - [adaptive.ts](src/adaptive.ts) 管理访谈、学习状态、上下文和补课规则，[LearnerProfile.vue](src/components/LearnerProfile.vue) 显示课程档案与调整建议。
 - [Learning.vue](src/components/Learning.vue) 管理导读、短讲义、练习和反馈。[schedule.ts](src/schedule.ts) 管理间隔复习与新课量。[resources.ts](src/resources.ts) 和 [discovery.ts](src/discovery.ts) 维护视频、网站和检索入口，新增站点时同步更新 [links.rs](src-tauri/src/links.rs) 的 HTTPS 域名清单。
 - [workspace.ts](src/workspace.ts) 管理状态、保存队列和任务生命周期，[model.ts](src/model.ts) 定义课程结构、旧数据兼容和模型输出解析。
-- [main.rs](src-tauri/src/main.rs) 负责窗口与 IPC，[storage.rs](src-tauri/src/storage.rs) 管理 SQLite 和 Markdown，[harness.rs](src-tauri/src/harness.rs) 负责模型发现、临时进程、上下文、取消与超时，[minimax.rs](src-tauri/src/minimax.rs) 负责 MiniMax 开放平台的模型列表与对话，[credentials.rs](src-tauri/src/credentials.rs) 负责把第三方平台密钥存到本机。前端经 [src/bridge/](src/bridge/index.ts) 选择 Tauri IPC、HTTP 或浏览器本地预览，远程协议见 [docs/remote-api.md](docs/remote-api.md)。
+- [main.rs](src-tauri/src/main.rs) 负责窗口与 IPC，[storage.rs](src-tauri/src/storage.rs) 管理 SQLite 和 Markdown，[harness.rs](src-tauri/src/harness.rs) 负责模型发现、临时进程、上下文、取消与超时，[minimax.rs](src-tauri/src/minimax.rs) 负责 MiniMax 开放平台的模型列表与对话，[credentials.rs](src-tauri/src/credentials.rs) 负责把第三方平台密钥存到本机。前端经 [src/bridge/](src/bridge/index.ts) 选择 Tauri IPC、HTTP 或浏览器本地预览，远程协议见 [docs/remote-api.md](docs/remote-api.md)。iPhone / iOS 的构建环境与安装步骤见 [docs/ios.md](docs/ios.md)。
 
 本版使用独立测试库和模拟的助教响应验证了首次使用、学习概览、复习、课程恢复和 SQLite 重启续学。测试不调用实际模型服务。
