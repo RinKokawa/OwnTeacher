@@ -46,21 +46,65 @@ export function typeset(input: string, output: 'mathml' | 'html' = 'html', onErr
   }
 }
 
-// A group around an already parenthesized function argument only affects spacing.
-// Keep groups that bind a following script, and never strip arbitrary MathML rows.
-export function normalizeFunctionGroups(input: string) {
-  return input.replace(/(\\(?:sin|cos|tan|cot|sec|csc|ln|log|exp))\s*\{\s*(\([^(){}\\]*(?:\{[^(){}\\]*\}[^(){}\\]*)*\))\s*\}(?!\s*[_^'])/g, '$1$2')
+// Match TeX commands as whole tokens. Only unwrap a complete parenthesized
+// argument following a known function, never a script or an arbitrary MathML row.
+const mathFunction = /^\\(?:sin|cos|tan|cot|sec|csc|arcsin|arccos|arctan|sinh|cosh|tanh|coth|ln|log|lg|exp)$/
+export function normalizeFunctionGroups(input: string, preserveOffsets = false) {
+  if (!input.includes('{') || !input.includes('(') || input.includes('%')) return input
+  const tokens = [...input.matchAll(/\\(?:[a-zA-Z]+|.)|\S/gu)]
+  const pairs = new Map<number, number>()
+  const stack: number[] = []
+  const value = (i: number) => tokens[i]?.[0]
+  for (let i = 0; i < tokens.length; i++) {
+    const token = value(i)
+    if (token === '{' || token === '(') stack.push(i)
+    if (token === '}' || token === ')') {
+      const start = stack.pop()
+      if (start === undefined || value(start) !== (token === '}' ? '{' : '(')) return input
+      pairs.set(start, i)
+    }
+  }
+  if (stack.length) return input
+
+  const chars = input.split('')
+  for (let i = 0; i < tokens.length; i++) {
+    if (!mathFunction.test(value(i))) continue
+    // An unbraced command argument (e.g. \frac\sin{(x)}) can consume the function.
+    if (/^\\[A-Za-z]+$/.test(value(i - 1)) || ['_', '^'].includes(value(i - 1))) continue
+    let start = i + 1
+    // A script consumes one token or one balanced group, not a run of digits.
+    while (value(start) === '_' || value(start) === '^') {
+      start++
+      start = (value(start) === '{' ? pairs.get(start)! : start) + 1
+    }
+    if (value(start) !== '{') continue
+    const end = pairs.get(start)!
+    if (['_', '^', "'"].includes(value(end + 1))) continue
+    let inner = start + 1
+    while (value(inner) === '{' && pairs.get(inner) === end - (inner - start)) inner++
+    if (value(inner) !== '(' || pairs.get(inner) !== end - (inner - start)) continue
+    for (let j = start; j < inner; j++) {
+      chars[tokens[j].index!] = chars[tokens[pairs.get(j)!].index!] = preserveOffsets ? ' ' : ''
+    }
+  }
+  return chars.join('')
+}
+
+// Validate before normalizing so an invalid submission cannot become a valid answer.
+export function formulaKey(input: string) {
+  const raw = typeset(input, 'mathml')
+  if (!raw) return ''
+  const normalized = normalizeFunctionGroups(input)
+  if (normalized === input) return raw
+  const candidate = typeset(normalized, 'mathml')
+  // Reject rewrites that move anything across a fraction, script or radical.
+  const withoutRows = (s: string) => s.replace(/<\/?mrow>/g, '')
+  return withoutRows(raw) === withoutRows(candidate) ? candidate : raw
 }
 
 export function matchesFormula(input: string, target: string) {
-  const structure = typeset(input, 'mathml')
-  const goal = typeset(target, 'mathml')
-  if (!structure || !goal) return false
-  if (structure === goal) return true
-  const a = normalizeFunctionGroups(input), b = normalizeFunctionGroups(target)
-  if (a === input && b === target) return false
-  const normalized = typeset(a, 'mathml')
-  return !!normalized && normalized === typeset(b, 'mathml')
+  const actual = formulaKey(input)
+  return !!actual && actual === formulaKey(target)
 }
 
 export function makeTask(target: string, prompt: string, explanation: string): FormulaTask {

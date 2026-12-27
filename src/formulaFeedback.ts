@@ -1,4 +1,4 @@
-import { matchesFormula, typeset, unbox } from './latex.ts'
+import { matchesFormula, normalizeFunctionGroups, typeset, unbox } from './latex.ts'
 
 // Locate the two arguments without mistaking nested groups for the fraction bar.
 function fraction(s: string) {
@@ -70,7 +70,9 @@ export function formulaFeedback(input: string, target: string) {
       expected = b[i].value
     }
   }
-  const x = tokens(actual), y = tokens(expected)
+  // Ignore redundant braces in the diff, but point to the original typed characters.
+  const x = tokens(normalizeFunctionGroups(actual, true))
+  const y = tokens(normalizeFunctionGroups(expected, true))
   let left = 0, end = x.length, goalEnd = y.length
   while (left < end && x[left][0] === y[left]?.[0]) left++
   while (end > left && goalEnd > left && x[end - 1][0] === y[goalEnd - 1][0]) { end--; goalEnd-- }

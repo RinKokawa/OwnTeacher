@@ -1,6 +1,6 @@
 import type { Lesson } from './model'
 import { skills } from './adaptive.ts'
-import { makeTask, matchesFormula, normalizeFunctionGroups, teachesLatex, typeset, unbox } from './latex.ts'
+import { formulaKey, makeTask, matchesFormula, teachesLatex, unbox } from './latex.ts'
 
 export function nextChapter(course: Lesson, current: number) {
   const open = (i: number) => !course.progress.includes(i)
@@ -94,7 +94,6 @@ export function examContext(course: Lesson, plan: ReturnType<typeof examPlan>) {
 }
 
 const key = (s: string) => s.normalize('NFKC').replace(/[\s，。？！,.?!]/g, '')
-const formulaKey = (s: string) => typeset(normalizeFunctionGroups(s), 'mathml')
 export function parseExam(raw: string, course: Lesson, plan: ReturnType<typeof examPlan>): Exam {
   if (!course.units.length || nextChapter(course, course.current) !== -1) throw Error('请先学完本课所有章节。')
   let rows
