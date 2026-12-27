@@ -8,10 +8,12 @@ export type UpdateReport = {
   newer: boolean
 }
 
+export type EngineStatus = { name: Engine; available: boolean }
+
 export type WorkspaceState = {
   root: string
   lessons: Lesson[]
-  engines: { name: Engine; available: boolean }[]
+  engines: EngineStatus[]
 }
 
 export type AskRequest = Selection & {
@@ -42,6 +44,9 @@ export interface Bridge {
   ask(request: AskRequest): Promise<string>
   cancel(id: string): Promise<void>
   modelList(provider: Engine): Promise<string[]>
+  /** 登录第三方平台（目前只有 MiniMax 国内站）：平台确认 Key 可用后才保存，返回最新助教列表 */
+  connectProvider(provider: Engine, apiKey: string): Promise<EngineStatus[]>
+  disconnectProvider(provider: Engine): Promise<EngineStatus[]>
 
   windowAction(action: string): Promise<boolean>
   checkUpdates(): Promise<UpdateReport[]>

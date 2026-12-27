@@ -36,6 +36,12 @@ export class LocalBridge implements Bridge {
   async modelList() {
     return []
   }
+  connectProvider(): Promise<never> {
+    return Promise.reject(new Error('浏览器预览不支持登录第三方平台'))
+  }
+  disconnectProvider(): Promise<never> {
+    return Promise.reject(new Error('浏览器预览不支持登录第三方平台'))
+  }
   async windowAction() {
     return false
   }

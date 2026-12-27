@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文**
 
-用本机的 pi、Codex、Claude Code、Qwen Code 或 agy 安排学习、练习与复习。桌面版用 Tauri 2、Vue 3、TypeScript 和 Rust 开发。Windows x64 版本使用自绘标题栏和系统 WebView2。
+用本机的 pi、Codex、Claude Code、Qwen Code 或 agy 安排学习、练习与复习；桌面版也可以在「更多 Harness」里选择 MiniMax（国内站），用开放平台的 API Key 登录后直接调用。桌面版用 Tauri 2、Vue 3、TypeScript 和 Rust 开发。Windows x64 版本使用自绘标题栏和系统 WebView2。
 
 ![学习概览，示意课程来自界面测试](docs/overview.png)
 
@@ -54,7 +54,7 @@
 
 Windows x64 推荐双击 **OwnTeacher-0.7.0-x64-setup.exe**，按中文向导为当前用户安装，之后从开始菜单打开 OwnTeacher。便携版仍可双击 **OwnTeacher.exe**。两者默认共用同一用户的学习数据，安装或切换前请关闭已运行的 OwnTeacher，不要同时打开两份。卸载时如需保留课程和笔记，请勿选择删除应用数据。使用 AI 前请先在本机安装并登录相应 CLI，确保从 PATH 可以找到它。安装后重新打开应用。
 
-1. **选择助教**。前三个常用 Harness 保留独立卡片，Qwen Code 和 agy 在「更多 Harness」下拉菜单中。展开模型菜单，可搜索、输入完整模型 ID，或沿用 CLI 默认模型。在设置里可以随时切换。
+1. **选择助教**。前三个常用 Harness 保留独立卡片，Qwen Code、agy 和 MiniMax 在「更多 Harness」下拉菜单中。选择 MiniMax（国内站）时填写开放平台 API Key（在 platform.minimax.cn 的「接口密钥」创建，M Plan 用订阅 Key），点「登录」校验通过后密钥保存在本机数据目录的 credentials.json（仅当前系统用户可读），可随时「退出登录」。展开模型菜单，可搜索、输入完整模型 ID，或沿用默认模型（MiniMax 默认使用账号可用列表的第一个模型）。在设置里可以随时切换。
 2. **学习目标**。写下想学的内容，选填学习访谈后点击「开始小测」。所选助教会围绕这个目标生成 5 到 8 道核心题，包括单选和简答。
 3. **基础小测**。一次回答一个问题，可以返回上一题修改，也可以点「还不知道」。选择答错或暂时不会时，会在核心题后针对这些知识点追加最多 3 个简短问题。提交最后一题会自动生成计划。若生成失败，留在当前页面重试即可，已写的回答不会被清空。
 4. **课程计划**。助教根据答题情况判断起点，给出一份建议安排，包括每节目标、学习日和时长。第 1 天指开始学习当天，日期间隔是建议节奏，不会锁定后续课程。课程时间轴独立滚动。底部可返回修改小测，或点击「调整计划」选择方向、输入要求。重新生成时会将访谈、小测、上一版的章节标题与时间安排和调整要求发送给助教；成功后替换，失败或停止时保留原计划。小测和未开始的计划仅在当前窗口中保留。
@@ -74,7 +74,7 @@ Windows x64 推荐双击 **OwnTeacher-0.7.0-x64-setup.exe**，按中文向导为
 
 ## 助教、模型与数据
 
-| Harness | 模型菜单 | 会话处理 |
+| Harness（含 MiniMax） | 模型菜单 | 会话处理 |
 | --- | --- | --- |
 | pi | 离线读取本机模型列表，可填写 provider/model | `--no-session` |
 | Codex | 读取本机模型缓存中可显示的 ID | `exec --ephemeral` |
@@ -83,7 +83,7 @@ Windows x64 推荐双击 **OwnTeacher-0.7.0-x64-setup.exe**，按中文向导为
 | agy | 通过 `agy models` 读取 ID，也可手填 | 每门课单独设置用户目录、GEMINI_HOME 和 ANTIGRAVITY_APP_DATA_DIR，使用一次性的 stream-json 进程 |
 
 - 选择具体模型时，小测、规划、讲义、问答和实验调用都传入 `--model`。默认模型选项不传此参数。检测到程序或模型名称不代表账号一定有权限。请求可能消耗额度，失败时可换模型重试，不会自动转发给其他服务。Codex 以只读模式运行，并跳过用户配置文件，使用自定义服务的配置可能需要调整。
-- 每门课使用独立 UUID 和工作目录，不使用 CLI 的历史恢复功能。访谈时发送学习目标，出题和排课时还会附带已填的访谈，生成计划时另发送本次小测问题和回答。应用保存访谈、诊断摘要与课程安排，不保存小测逐题原始回答。讲义请求带上课程目标、学习起点、大纲、本节信息、最多 8 个薄弱知识点的标题，以及选填摘录（最多 1,800 字符）。拆分旧讲义时额外附带原文前 24,000 字符。问答与实验还会带上本节讲义的前 8,000 个字符及本节最近 16 条消息的正文，消息正文总计最多 16,000 字符。不会自动附带笔记、实验源文件或其他节的对话。CLI 的登录凭证由各工具自己管理，日志、缓存和服务端留存由各自的配置决定。
+- 每门课使用独立 UUID 和工作目录，不使用 CLI 的历史恢复功能。访谈时发送学习目标，出题和排课时还会附带已填的访谈，生成计划时另发送本次小测问题和回答。应用保存访谈、诊断摘要与课程安排，不保存小测逐题原始回答。讲义请求带上课程目标、学习起点、大纲、本节信息、最多 8 个薄弱知识点的标题，以及选填摘录（最多 1,800 字符）。拆分旧讲义时额外附带原文前 24,000 字符。问答与实验还会带上本节讲义的前 8,000 个字符及本节最近 16 条消息的正文，消息正文总计最多 16,000 字符。不会自动附带笔记、实验源文件或其他节的对话。CLI 的登录凭证由各工具自己管理，日志、缓存和服务端留存由各自的配置决定。选择 MiniMax 时，同样的提示词直接发送给 MiniMax 开放平台（api.minimax.cn），由平台按自己的政策处理；API Key 只保存在本机 credentials.json，除 MiniMax 外不发给任何地方。
 - 交互实验由自包含 HTML、CSS 和 JavaScript 构成。先查看代码，点击「运行实验」后才在受限 iframe 中执行。可使用 Canvas、SVG 和动画，不依赖外部资源。沙盒没有独立的 CPU 和内存配额，仅运行可信代码。
 - Windows 默认数据目录为 `%LOCALAPPDATA%\app.ownteacher.desktop`，可在设置中查看。关闭应用后复制整个目录进行备份。可以通过绝对路径环境变量 `OWNTEACHER_DATA_DIR` 设置另一个课堂存储位置，不自动迁移旧文件。使用单窗口操作，运行期间避免在其他程序中同时写笔记。数据未加密。
 
@@ -92,6 +92,7 @@ Windows x64 推荐双击 **OwnTeacher-0.7.0-x64-setup.exe**，按中文向导为
 | `ownteacher.sqlite3` | 课程、章节、讲义、进度、收藏、对话和 HTML 实验 |
 | `notes/<课程 UUID>.md` | 每门课独立的 Markdown 笔记，第一次写入时创建 |
 | `sessions/<课程 UUID>/` | 每次调用 CLI 的独立课程工作目录 |
+| `credentials.json` | 第三方平台（MiniMax）的登录密钥，仅当前用户可读（0600） |
 
 视频平台、助教偏好、模型和最近课程 ID 由当前 WebView 按数据目录分别记住。
 
@@ -121,6 +122,6 @@ npm run installer
 - [adaptive.ts](src/adaptive.ts) 管理访谈、学习状态、上下文和补课规则，[LearnerProfile.vue](src/components/LearnerProfile.vue) 显示课程档案与调整建议。
 - [Learning.vue](src/components/Learning.vue) 管理导读、短讲义、练习和反馈。[schedule.ts](src/schedule.ts) 管理间隔复习与新课量。[resources.ts](src/resources.ts) 和 [discovery.ts](src/discovery.ts) 维护视频、网站和检索入口，新增站点时同步更新 [links.rs](src-tauri/src/links.rs) 的 HTTPS 域名清单。
 - [workspace.ts](src/workspace.ts) 管理状态、保存队列和任务生命周期，[model.ts](src/model.ts) 定义课程结构、旧数据兼容和模型输出解析。
-- [main.rs](src-tauri/src/main.rs) 负责窗口与 IPC，[storage.rs](src-tauri/src/storage.rs) 管理 SQLite 和 Markdown，[harness.rs](src-tauri/src/harness.rs) 负责模型发现、临时进程、上下文、取消与超时。
+- [main.rs](src-tauri/src/main.rs) 负责窗口与 IPC，[storage.rs](src-tauri/src/storage.rs) 管理 SQLite 和 Markdown，[harness.rs](src-tauri/src/harness.rs) 负责模型发现、临时进程、上下文、取消与超时，[minimax.rs](src-tauri/src/minimax.rs) 负责 MiniMax 开放平台的模型列表与对话，[credentials.rs](src-tauri/src/credentials.rs) 负责把第三方平台密钥存到本机。前端经 [src/bridge/](src/bridge/index.ts) 选择 Tauri IPC、HTTP 或浏览器本地预览，远程协议见 [docs/remote-api.md](docs/remote-api.md)。
 
 本版使用独立测试库和模拟的助教响应验证了首次使用、学习概览、复习、课程恢复和 SQLite 重启续学。测试不调用实际模型服务。

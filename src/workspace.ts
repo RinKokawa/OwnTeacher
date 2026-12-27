@@ -243,7 +243,7 @@ export function useWorkspace() {
     try {
       const state = await api.loadWorkspace()
       root.value = state.root
-      available.value = state.engines.filter((x) => x.available).map((x) => x.name)
+      applyEngines(state.engines)
       const saved = JSON.parse(localStorage.getItem(prefKey()) || 'null')
       screenMaterials.value = saved?.screenMaterials !== false
       if (['auto', 'bili', 'youtube'].includes(saved?.platform)) platform.value = saved.platform
@@ -270,6 +270,9 @@ export function useWorkspace() {
     } catch (e) {
       fatal.value = String(e)
     }
+  }
+  function applyEngines(list: { name: Engine; available: boolean }[]) {
+    available.value = list.filter((x) => x.available).map((x) => x.name)
   }
   const failed = new Map<string, () => Promise<void>>()
   const queue = new Map<string, Promise<boolean>>()
@@ -581,6 +584,7 @@ export function useWorkspace() {
     fatal,
     saveError,
     available,
+    applyEngines,
     connected,
     selection,
     pending,

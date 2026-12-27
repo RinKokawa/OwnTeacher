@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import type { Engine, Lesson } from '../model.ts'
 import type { Link } from '../resources.ts'
-import type { AskRequest, Bridge, UpdateReport, WorkspaceState } from './types.ts'
+import type { AskRequest, Bridge, EngineStatus, UpdateReport, WorkspaceState } from './types.ts'
 
 function call<T>(command: string, params: object = {}) {
   const key = (window as Window & { __OWNTEACHER_KEY__?: string }).__OWNTEACHER_KEY__
@@ -37,6 +37,12 @@ export class TauriBridge implements Bridge {
   }
   modelList(provider: Engine) {
     return call<string[]>('list_models', { provider })
+  }
+  connectProvider(provider: Engine, apiKey: string) {
+    return call<EngineStatus[]>('connect_provider', { provider, apiKey })
+  }
+  disconnectProvider(provider: Engine) {
+    return call<EngineStatus[]>('disconnect_provider', { provider })
   }
   windowAction(action: string) {
     return call<boolean>('window_action', { action })

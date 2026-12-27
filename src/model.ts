@@ -1,6 +1,6 @@
 import { makeTask, type FormulaTask } from './latex.ts'
 
-export const engines = ['pi', 'codex', 'claude', 'qwen', 'agy'] as const
+export const engines = ['pi', 'codex', 'claude', 'qwen', 'agy', 'minimax'] as const
 export type Engine = (typeof engines)[number]
 export const engineNames = {
   pi: 'pi',
@@ -8,6 +8,7 @@ export const engineNames = {
   claude: 'Claude Code',
   qwen: 'Qwen Code',
   agy: 'agy',
+  minimax: 'MiniMax',
 }
 export type Selection = { provider: Engine; model: string }
 export type StudyTask = 'teach' | 'chat' | 'lab'

@@ -24,6 +24,9 @@ export const writeNote = (id: string, body: string) => bridge.writeNote(id, body
 
 export const ask = (request: AskRequest) => bridge.ask(request)
 export const modelList = (provider: Engine) => bridge.modelList(provider)
+export const connectProvider = (provider: Engine, apiKey: string) =>
+  bridge.connectProvider(provider, apiKey)
+export const disconnectProvider = (provider: Engine) => bridge.disconnectProvider(provider)
 export const windowAction = (action: string) => bridge.windowAction(action)
 export const searchMaterials = (term: string, video: boolean) =>
   bridge.searchMaterials(term, video)

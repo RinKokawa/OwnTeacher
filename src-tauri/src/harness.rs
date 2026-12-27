@@ -9,18 +9,26 @@ use tokio::{
     sync::oneshot,
 };
 
-const ENGINES: [&str; 5] = ["pi", "codex", "claude", "qwen", "agy"];
+#[cfg(test)]
+const CLI_ENGINES: [&str; 5] = ["pi", "codex", "claude", "qwen", "agy"];
+// Third-party platforms (currently MiniMax) share the same provider slot as local CLIs
+// but talk HTTP instead of spawning a process.
+const ENGINES: [&str; 6] = ["pi", "codex", "claude", "qwen", "agy", crate::minimax::PROVIDER];
 #[derive(Serialize)]
 pub struct Engine {
     name: &'static str,
     available: bool,
 }
-pub fn engines() -> Vec<Engine> {
+pub fn engines(db: &Library) -> Vec<Engine> {
     ENGINES
         .into_iter()
         .map(|name| Engine {
             name,
-            available: resolve(name).is_some(),
+            available: if name == crate::minimax::PROVIDER {
+                crate::minimax::connected(db)
+            } else {
+                resolve(name).is_some()
+            },
         })
         .collect()
 }
@@ -205,7 +213,7 @@ pub struct Request {
     unit: usize,
 }
 
-fn valid_model(name: &str) -> bool {
+pub(crate) fn valid_model(name: &str) -> bool {
     !name.starts_with('-')
         && name.len() <= 240
         && !name.chars().any(|c| c.is_control() || c.is_whitespace())
@@ -310,6 +318,7 @@ pub async fn models(engine: &str, db: &Library) -> Reply<Vec<String>> {
                 .collect())
         }
         "claude" => Ok(["sonnet", "opus", "haiku"].map(String::from).to_vec()),
+        "minimax" => crate::minimax::models(db).await,
         _ => Err("不支持此 Harness".into()),
     }
 }
@@ -564,30 +573,35 @@ impl Jobs {
             let content = lesson_prompt(&lesson, &request.task, request.unit, request.handwriting, request.drill)?;
             content + &learner_context(&request)
         };
-        let mut command =
-            resolve(provider).ok_or("未检测到此 CLI，请先安装并登录，或选择其他助教。")?;
-        let dir = db.0.join("sessions").join(&id);
-        fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        let input = if provider == "agy" {
-            agy_profile(&mut command, &dir)?;
-            serde_json::json!({"event":"user","message":{"content":input}}).to_string() + "\n"
+        let third_party = provider == crate::minimax::PROVIDER;
+        let mut input = input;
+        let command = if third_party {
+            None
         } else {
-            input
+            let mut command =
+                resolve(provider).ok_or("未检测到此 CLI，请先安装并登录，或选择其他助教。")?;
+            let dir = db.0.join("sessions").join(&id);
+            fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+            if provider == "agy" {
+                agy_profile(&mut command, &dir)?;
+                input = serde_json::json!({"event":"user","message":{"content":input}}).to_string() + "\n";
+            }
+            let opts = args(provider)?;
+            let flags = opts.strip_suffix(&["-"]).unwrap_or(opts);
+            command.args(flags).current_dir(&dir);
+            if !request.model.is_empty() {
+                command.arg("--model").arg(&request.model);
+            }
+            if provider == "codex" {
+                command.arg("-");
+            }
+            if provider == "pi" {
+                command.env("PI_CODING_AGENT_SESSION_DIR", &dir);
+            }
+            #[cfg(windows)]
+            command.creation_flags(0x08000000);
+            Some(command)
         };
-        let opts = args(provider)?;
-        let flags = opts.strip_suffix(&["-"]).unwrap_or(opts);
-        command.args(flags).current_dir(&dir);
-        if !request.model.is_empty() {
-            command.arg("--model").arg(&request.model);
-        }
-        if provider == "codex" {
-            command.arg("-");
-        }
-        if provider == "pi" {
-            command.env("PI_CODING_AGENT_SESSION_DIR", &dir);
-        }
-        #[cfg(windows)]
-        command.creation_flags(0x08000000);
 
         let (tx, rx) = oneshot::channel();
         {
@@ -597,10 +611,19 @@ impl Jobs {
             }
             jobs.insert(id.clone(), tx);
         }
-        let result = tokio::select! {
-            _=rx=>return Err("已停止生成".into()),
-            _=tokio::time::sleep(Duration::from_secs(180))=>Err("等待超过 3 分钟。请检查登录与网络后重试。".into()),
-            response=execute(command,&input)=>response,
+        let result = if third_party {
+            tokio::select! {
+                _=rx=>return Err("已停止生成".into()),
+                _=tokio::time::sleep(Duration::from_secs(180))=>Err("等待超过 3 分钟。请检查登录与网络后重试。".into()),
+                response=crate::minimax::ask(db, &request.model, &input)=>response,
+            }
+        } else {
+            let command = command.expect("local harness command");
+            tokio::select! {
+                _=rx=>return Err("已停止生成".into()),
+                _=tokio::time::sleep(Duration::from_secs(180))=>Err("等待超过 3 分钟。请检查登录与网络后重试。".into()),
+                response=execute(command,&input)=>response,
+            }
         };
         self.0.lock().unwrap().remove(&id);
         if provider == "agy" {
@@ -682,6 +705,17 @@ mod tests {
         let ids = models("qwen", &Library(dir.path().into())).await.unwrap();
         assert!(!ids.is_empty());
         println!("Qwen Code: {}", ids.join(", "));
+    }
+    #[test]
+    fn minimax_is_listed_and_available_only_when_connected() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Library::open(dir.path().into()).unwrap();
+        let list = engines(&db);
+        assert_eq!(list.len(), 6);
+        assert!(!list.iter().find(|e| e.name == "minimax").unwrap().available);
+        crate::credentials::set(&db, crate::minimax::PROVIDER, "sk-test").unwrap();
+        assert!(engines(&db).iter().find(|e| e.name == "minimax").unwrap().available);
+        assert!(args("minimax").is_err());
     }
     #[test]
     fn each_engine_is_stateless() {
@@ -823,7 +857,7 @@ mod tests {
     #[test]
     #[ignore = "requires installed CLIs"]
     fn installed_cli_entrypoints() {
-        for name in ENGINES {
+        for name in CLI_ENGINES {
             let mut cmd = resolve(name).unwrap();
             let result = cmd.as_std_mut().arg("--version").output().unwrap();
             assert!(result.status.success());

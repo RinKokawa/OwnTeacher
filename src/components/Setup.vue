@@ -10,7 +10,7 @@ import {
   RefreshCw,
   PenLine,
 } from 'lucide-vue-next'
-import { assistant, desktop, modelList } from '../api'
+import { assistant, desktop, modelList, connectProvider, disconnectProvider } from '../api'
 import { engines, engineNames, type Engine } from '../model'
 import type { Workspace } from '../workspace'
 import ProviderIcon from './ProviderIcon.vue'
@@ -33,8 +33,46 @@ const picks = ref<Record<Engine, string>>({
   pi: '',
   codex: '',
   claude: '',
+  minimax: '',
   [props.w.selection.provider]: props.w.selection.model,
 })
+// 第三方平台（目前只有 MiniMax 国内站）在桌面版里用 API Key 登录，不依赖本机 CLI。
+const thirdParty = computed(() => desktop && selected.value === 'minimax')
+const key = ref('')
+const connecting = ref(false)
+const keyError = ref('')
+function blocked(name: Engine) {
+  if (!assistant) return false
+  if (desktop && name === 'minimax') return false
+  return !props.w.available.includes(name)
+}
+async function connect() {
+  if (connecting.value || !key.value.trim()) return
+  connecting.value = true
+  keyError.value = ''
+  try {
+    props.w.applyEngines(await connectProvider('minimax', key.value.trim()))
+    key.value = ''
+    picks.value.minimax = ''
+    await refresh()
+  } catch (e) {
+    keyError.value = String(e)
+  } finally {
+    connecting.value = false
+  }
+}
+async function disconnect() {
+  if (connecting.value) return
+  connecting.value = true
+  keyError.value = ''
+  try {
+    props.w.applyEngines(await disconnectProvider('minimax'))
+  } catch (e) {
+    keyError.value = String(e)
+  } finally {
+    connecting.value = false
+  }
+}
 const models = ref<string[]>([]),
   open = ref(false),
   loading = ref(false),
@@ -56,6 +94,11 @@ async function refresh() {
   models.value = []
   loading.value = true
   problem.value = ''
+  keyError.value = ''
+  if (selected.value === 'minimax' && desktop && !props.w.available.includes('minimax')) {
+    loading.value = false
+    return
+  }
   try {
     const data = await modelList(selected.value)
     if (serial === seq) models.value = [...new Set(data)]
@@ -139,10 +182,10 @@ function confirm() {
         :key="name"
         :class="{ chosen: selected === name }"
         :aria-pressed="selected === name"
-        :disabled="assistant && !w.available.includes(name)"
+        :disabled="blocked(name)"
         @click="selected = name"
         :title="
-          assistant && !w.available.includes(name)
+          blocked(name)
             ? desktop ? '请先安装 CLI 并重启应用' : '当前服务未提供该助教'
             : engineNames[name]
         "
@@ -163,12 +206,45 @@ function confirm() {
           v-for="name in engines.slice(3)"
           :key="name"
           :value="name"
-          :disabled="assistant && !w.available.includes(name)"
+          :disabled="blocked(name)"
         >
-          {{ engineNames[name] }}{{ assistant && !w.available.includes(name) ? (desktop ? ' · 未安装' : ' · 不可用') : '' }}
+          {{ engineNames[name] }}{{ blocked(name) ? (desktop ? ' · 未安装' : ' · 不可用') : '' }}
         </option></select
       ><ChevronDown :size="15" />
     </label>
+    <div v-if="thirdParty" class="third-party">
+      <div class="labels">
+        <strong>MiniMax（国内站）</strong
+        ><small>{{ w.available.includes('minimax') ? '已登录' : '使用 API Key 登录' }}</small>
+      </div>
+      <div v-if="w.available.includes('minimax')" class="third-party-row">
+        <span class="key-state">已连接，密钥只保存在这台电脑</span>
+        <button class="outline" :disabled="connecting" @click="disconnect">退出登录</button>
+      </div>
+      <template v-else>
+        <div class="key-row">
+          <input
+            v-model="key"
+            class="field"
+            type="password"
+            aria-label="MiniMax API Key"
+            placeholder="粘贴 MiniMax API Key"
+            autocomplete="off"
+            spellcheck="false"
+            maxlength="512"
+            @keydown.enter.prevent="connect"
+          />
+          <button class="primary" :disabled="connecting || !key.trim()" @click="connect">
+            {{ connecting ? '正在连接…' : '登录' }}
+          </button>
+        </div>
+        <p class="muted helper">
+          在 platform.minimax.cn 的「接口密钥」创建 API Key（M Plan 用订阅 Key）。登录时只向 MiniMax
+          发送一次模型列表请求来确认密钥可用。
+        </p>
+      </template>
+      <p v-if="keyError" class="error" role="alert">{{ keyError }}</p>
+    </div>
     <div class="labels"><strong>模型</strong></div>
     <div class="model-select">
       <button class="model-row" @click="menu" aria-haspopup="listbox" :aria-expanded="open">
@@ -223,6 +299,15 @@ function confirm() {
   </div>
 </template>
 <style scoped>
+.third-party { margin: -2px 0 16px; }
+.key-row { display: flex; gap: 8px; align-items: center; }
+.key-row .field { flex: 1; min-width: 0; height: 42px; }
+.key-row .primary { white-space: nowrap; height: 42px; padding: 0 18px; }
+.third-party-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.third-party-row .key-state { font-size: 13px; color: var(--secondary); }
+.third-party-row .outline { white-space: nowrap; }
+.third-party .helper { margin: 8px 0 0; }
+.third-party .error { margin: 8px 0 0; }
 .accent-picker div { display: flex; align-items: center; gap: 11px; padding-right: 4px; }
 .accent-picker button {
   width: 26px; height: 26px; border-radius: 50%;

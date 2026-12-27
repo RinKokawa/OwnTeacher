@@ -79,6 +79,7 @@ test('HttpBridge speaks the remote API protocol', async (t) => {
   assert.deepEqual(seen.at(-1).body, { term: '微服务', video: true })
 
   assert.equal(await bridge.windowAction('close'), false)
+  await assert.rejects(bridge.connectProvider('minimax', 'sk-x'), /暂不支持/)
 
   await bridge.openRelease('GitHub', 'v0.7.0')
   await bridge.openRelease('Gitee', '0.7.0')

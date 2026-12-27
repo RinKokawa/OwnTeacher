@@ -37,6 +37,16 @@ defineProps<{ name: Engine }>()
       fill="#4776ce"
       d="M2 26 13 5q3-5 6 0l11 21h-6l-8-16-8 16Zm10 0 4-8 4 8Z"
     />
+    <g
+      v-else-if="name === 'minimax'"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="3"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d="M4 24V8l8 9 8-9v16" />
+    </g>
     <g v-else fill="#d77653">
       <path
         v-for="i in 12"

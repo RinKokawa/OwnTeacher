@@ -1,7 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod credentials;
 mod harness;
 mod links;
+mod minimax;
 mod search;
 mod storage;
 mod updates;
@@ -37,7 +39,7 @@ fn load_workspace(
     Ok(Workspace {
         root: db.0.to_string_lossy().into_owned(),
         lessons: db.list()?,
-        engines: harness::engines(),
+        engines: harness::engines(&db),
     })
 }
 
@@ -192,6 +194,38 @@ fn cancel(access: State<'_, Access>, key: String, jobs: State<'_, Jobs>, id: Str
     Ok(())
 }
 
+// 第三方平台登录：先用 API Key 向平台确认可用，再保存到本机凭据文件。
+#[tauri::command]
+async fn connect_provider(
+    access: State<'_, Access>,
+    key: String,
+    db: State<'_, Library>,
+    provider: String,
+    api_key: String,
+) -> Reply<Vec<harness::Engine>> {
+    access.verify(&key)?;
+    if provider != minimax::PROVIDER {
+        return Err("暂不支持登录此平台".into());
+    }
+    minimax::connect(&db, &api_key).await?;
+    Ok(harness::engines(&db))
+}
+
+#[tauri::command]
+fn disconnect_provider(
+    access: State<'_, Access>,
+    key: String,
+    db: State<'_, Library>,
+    provider: String,
+) -> Reply<Vec<harness::Engine>> {
+    access.verify(&key)?;
+    if provider != minimax::PROVIDER {
+        return Err("暂不支持登录此平台".into());
+    }
+    minimax::disconnect(&db)?;
+    Ok(harness::engines(&db))
+}
+
 fn main() {
     // The key is delivered to the top frame only. An experiment never gets app privileges.
     let key = uuid::Uuid::new_v4().to_string();
@@ -224,7 +258,9 @@ fn main() {
             check_updates,
             open_release,
             window_action,
-            cancel
+            cancel,
+            connect_provider,
+            disconnect_provider
         ])
         .run(tauri::generate_context!())
         .expect("OwnTeacher 启动失败");

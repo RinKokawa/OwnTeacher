@@ -94,6 +94,12 @@ export class HttpBridge implements Bridge {
     const data = await this.send<{ models?: string[] }>('POST', '/models', { provider })
     return Array.isArray(data?.models) ? data.models : []
   }
+  connectProvider(): Promise<never> {
+    return Promise.reject(new Error('当前服务暂不支持在网页端登录第三方平台'))
+  }
+  disconnectProvider(): Promise<never> {
+    return Promise.reject(new Error('当前服务暂不支持在网页端登录第三方平台'))
+  }
   async windowAction() {
     return false
   }

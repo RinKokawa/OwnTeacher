@@ -59,6 +59,10 @@ VITE_OWNTEACHER_API=https://api.example.com npm run build   // 或同源的 /api
 
 `engines` 里 `available: true` 的项决定设置页里哪些助教可选；`root` 是显示在设置里的数据位置说明。
 
+## 第三方平台登录（当前仅桌面版）
+
+`Bridge` 接口里还有 `connectProvider(provider, apiKey)` / `disconnectProvider(provider)`，目前只有 `TauriBridge` 实现（Tauri 命令 `connect_provider` / `disconnect_provider`，暂时只接受 `minimax`）：先用 Key 请求 `GET https://api.minimax.cn/v1/models` 确认可用，再保存到本机 `credentials.json`（0600），并返回最新的 `engines` 列表；`disconnect` 删除该密钥。`HttpBridge` 和 `LocalBridge` 调用会直接报错。网页版要支持登录时，需要后端提供对应的登录/凭据接口。
+
 ## 之后要加的（当前还没有客户端依赖）
 
 - 流式输出（SSE `POST /ask` 或 WebSocket）与断线恢复。
