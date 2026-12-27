@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import config from '../src-tauri/tauri.conf.json' with { type: 'json' }
+
+test('desktop CSP allows KaTeX positioning attributes independently of Tauri style nonces', () => {
+  assert.match(typeset('10^{12}'), /style="top:/)
+  assert.match(config.app.security.csp, /(?:^|;)\s*style-src-attr\s+'unsafe-inline'\s*(?:;|$)/)
+  assert.ok(!matchesFormula('10_{12}', '10^{12}'))
+})
 import { matchesFormula, teachesLatex, typeset, upgradeExercises } from '../src/latex.ts'
 import { parseCards } from '../src/model.ts'
 import { recordFormula } from '../src/schedule.ts'
