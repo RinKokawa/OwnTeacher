@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { markdown, inlineMarkdown } from '../src/render.ts'
+import { assessmentOption, markdown, inlineMarkdown } from '../src/render.ts'
 
 test('讲义中区分单字符上标和分组，保留源码与 Markdown 强调', () => {
   const html = markdown('**上标** `$10^12$` 和 $10^{12}$、$a_{12}$')
@@ -22,6 +22,16 @@ test('测验不预览源码，保留普通代码、转义美元与价格', () =>
   assert.doesNotMatch(markdown('`^` 和 `_`、\\$10 与 $20\n\n```latex\n$x^2$\n```'), /katex/)
   assert.match(markdown('|值|\n|---|\n|$x$|'), /<td>.*katex/)
 })
+test('源码选择题保留定界符，普通数学题仍排版', () => {
+  const q = '下列哪段 LaTeX 源码能够显示行内公式 x²+y²？'
+  for (const opt of ['$x^2+y^2$', '$$x^2+y^2$$', '\\(x^2\\)', '\\[x^2\\]']) {
+    assert.equal(assessmentOption(q, opt), '<code>' + opt + '</code>')
+    assert.equal(assessmentOption(q, '`' + opt + '`'), '<code>' + opt + '</code>')
+  }
+  assert.equal(assessmentOption(q, '$x<y$'), '<code>$x&lt;y$</code>')
+  assert.match(assessmentOption('以下哪个公式正确？', '$x^2$'), /<msup>/)
+})
+
 test('错误公式不阻塞后续渲染，HTML、链接及受信任扩展保持禁用', () => {
   const html = markdown('$\\unknown{x}$ 后面 $x^2$')
   assert.match(html, /math-fallback/)

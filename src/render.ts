@@ -50,6 +50,16 @@ md.renderer.rules.code_inline = (tokens, i, options, env, renderer) => {
 export const markdown = (source: string) => md.render(source, { previewMath: true })
 export const inlineMarkdown = (source: string) => md.renderInline(source, { previewMath: false })
 
+// Older assessments may omit Markdown code spans around source choices.
+export function assessmentOption(question: string, option: string) {
+  const source = option.trim()
+  if (/(?:哪段|哪个|哪一段|哪项|哪一项|哪种|选择|选出)[^？?\n]{0,24}(?:源码|源代码|代码片段|LaTeX\s*写法)/i.test(question)
+    && /^(?:\$\$[^$]+\$\$|\$[^$]+\$|\\\(.+\\\)|\\\[.+\\\])$/.test(source)) {
+    return '<code>' + md.utils.escapeHtml(source) + '</code>'
+  }
+  return inlineMarkdown(option)
+}
+
 // A separate opaque-origin document. No bridge, file access, storage, forms or downloads.
 export function sandboxPage(html: string) {
   const csp =

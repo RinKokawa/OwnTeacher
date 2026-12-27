@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { inlineMarkdown } from '../render'
+import { assessmentOption, inlineMarkdown } from '../render'
 import { computed, nextTick, ref, watch } from 'vue'
 import {
   ArrowLeft,
@@ -178,7 +178,7 @@ function submit() {
                 :disabled="w.planning"
                 @click="answerText = opt"
               >
-                <b>{{ String.fromCharCode(65 + i) }}</b><span v-html="inlineMarkdown(opt)" />
+                <b>{{ String.fromCharCode(65 + i) }}</b><span v-html="assessmentOption(w.activeQuestion.question, opt)" />
               </button>
             </div></template
           ><template v-else>
