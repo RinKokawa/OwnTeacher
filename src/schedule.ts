@@ -58,6 +58,21 @@ export function schedule(lessons: Lesson[], now: number) {
   const quota = due.length >= 6 || weak.length >= 2 ? 1 : weak.length || due.length >= 3 ? 2 : 3
   return { due, upcoming, weak, learned, quota, remaining: Math.max(0, quota - learned) }
 }
+// Count distinct cards, not submissions. A card that comes due again moves
+// back to pending; rebuilding from memory also works after a restart.
+export function reviewProgress(queue: Pick<ReturnType<typeof schedule>, 'due' | 'upcoming'>, courseId: string, now: number) {
+  const start = new Date(now).setHours(0, 0, 0, 0)
+  let done = 0, courseDone = 0
+  for (const { item, memory } of queue.upcoming) {
+    if (memory.attempts < 2 || memory.last < start || memory.last > now) continue
+    done++
+    if (item.id === courseId) courseDone++
+  }
+  const left = queue.due.length
+  const courseLeft = queue.due.filter(entry => entry.item.id === courseId).length
+  return { done, left, total: done + left, courseDone, courseLeft }
+}
+
 export function nextTopic(lessons: Lesson[], active?: Lesson) {
   for (const item of [active, ...lessons]) {
     if (!item) continue

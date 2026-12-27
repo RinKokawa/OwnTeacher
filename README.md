@@ -1,4 +1,4 @@
-# OwnTeacher 0.8.1
+# OwnTeacher 0.8.2
 
 **English** · [简体中文](README_zh.md)
 

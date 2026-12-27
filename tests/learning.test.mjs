@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { diagnostic, parseQuestions, parseCards, completed } from '../src/model.ts'
-import { schedule, nextTopic, record } from '../src/schedule.ts'
+import { schedule, nextTopic, record, reviewProgress } from '../src/schedule.ts'
 import { resources, autoPlatform, searchShortcuts } from '../src/resources.ts'
 const questions = Array.from({ length: 6 }, (_, i) =>
   i === 4
@@ -92,6 +92,27 @@ test('review backlog covers all courses, starts with trouble spots and reduces n
   assert.equal(nextTopic([a, b], b).item, b)
   b.progress = [0]
   assert.equal(nextTopic([a, b], b).unit, 1)
+})
+test('review progress survives reload, excludes first attempts and counts repeat due cards only once', () => {
+  const now = new Date(2026, 5, 15, 12).getTime()
+  const day = 86400000
+  const a = { id: 'a', units: [{ learning: pack() }] }
+  const b = { id: 'b', units: [{ learning: pack() }] }
+  const [one, two, fresh] = a.units[0].learning.cards
+  const other = b.units[0].learning.cards[0]
+  for (const c of [one, two, other]) c.memory = record(c, 1, now - day)
+  fresh.memory = record(fresh, 1, now)
+  const read = (at = now) => reviewProgress(schedule(JSON.parse(JSON.stringify([a,b])), at), 'a', at)
+  assert.deepEqual(read(), {done:0, total:3, left:3, courseDone:0, courseLeft:2})
+  one.memory = record(one, 1, now)
+  two.memory = record(two, 0, now)
+  assert.deepEqual(read(), {done:2, total:3, left:1, courseDone:2, courseLeft:0})
+  const later = now + 600000
+  assert.deepEqual(read(later), {done:1, total:3, left:2, courseDone:1, courseLeft:1})
+  two.memory = record(two, 1, later)
+  other.memory = record(other, 1, later)
+  assert.deepEqual(read(later), {done:3, total:3, left:0, courseDone:2, courseLeft:0})
+  assert.equal(read(now + day).done, 0)
 })
 test('video choice, safe search terms, reference guide and independent platform override', () => {
   assert.equal(autoPlatform('Asia/Shanghai', 'en'), 'bili')

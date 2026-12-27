@@ -17,7 +17,7 @@ import {
 } from 'lucide-vue-next'
 import { markdown } from '../render'
 import { cancel } from '../api'
-import { dateLabel } from '../schedule'
+import { dateLabel, reviewProgress } from '../schedule'
 import type { Workspace } from '../workspace'
 import Guide from './Guide.vue'
 import CourseExam from './CourseExam.vue'
@@ -33,6 +33,13 @@ const pending = computed(() => w.pending[c.value.id])
 const failure = computed(() => w.failures[w.unitKey])
 const learn = computed(() => u.value.learning)
 const card = computed(() => w.reviewCard ?? learn.value?.cards[learn.value.cursor])
+const progress = computed(() => {
+  if (!w.review) return null
+  if (!w.review.catchUp) return reviewProgress(w.daily, c.value.id, w.now)
+  const tasks = learn.value?.cards.filter(x => x.formula) ?? []
+  const done = tasks.filter(x => x.formula?.last).length
+  return { done, total: tasks.length, left: tasks.length - done, courseDone: done, courseLeft: tasks.length - done }
+})
 const phase = computed(() =>
   w.review ? (w.review.answered ? 'feedback' : 'quiz') : (learn.value?.phase ?? 'guide'),
 )
@@ -254,19 +261,32 @@ function today() {
         <template v-else>
           <div class="chapter-label">第 {{ w.chapter + 1 }} / {{ c.units.length }} 节 · <span v-html="inlineMarkdown(u.title)" /></div>
           <div class="study-meta">
-            <strong v-if="w.review?.catchUp">手写补练 · {{ w.review.offset + 1 }} / {{ learn.cards.length }}</strong>
+            <strong v-if="w.review?.catchUp">本节手写补练</strong>
             <strong v-else-if="w.review"><RotateCcw :size="14" />间隔复习</strong>
             <strong v-else
               >{{ phase === 'read' ? '短讲义' : card.formula ? '公式手写' : '随堂练习' }} · {{ learn.cursor + 1 }} /
               {{ learn.cards.length }}</strong
             >
-            <span v-if="w.review">已练 {{ card.memory?.attempts }} 次</span>
+            <span v-if="w.review">本题累计练习 {{ card.memory?.attempts ?? 0 }} 次</span>
             <div v-else class="track">
               <i
                 :style="{
                   width: ((learn.cursor + (feedback ? 1 : 0.5)) / learn.cards.length) * 100 + '%',
                 }"
               />
+            </div>
+          </div>
+          <div v-if="progress && w.review" class="review-progress">
+            <div class="review-counts" aria-live="polite">
+              <strong>{{ w.review.catchUp ? '本节' : '今日' }}已完成 {{ progress.done }} / {{ progress.total }} 题</strong>
+              <span v-if="!w.review.catchUp && progress.total !== progress.courseDone + progress.courseLeft">
+                本课剩 {{ progress.courseLeft }} 题 · 全部剩 {{ progress.left }} 题
+              </span>
+              <span v-else>{{ progress.left ? '还剩 ' + progress.left + ' 题' : '已全部完成' }}</span>
+            </div>
+            <div class="track" role="progressbar" :aria-label="w.review.catchUp ? '本节补练进度' : '今日复习进度'"
+              :aria-valuenow="progress.done" :aria-valuemax="progress.total" aria-valuemin="0">
+              <i :style="{ width: (progress.done / Math.max(1, progress.total)) * 100 + '%' }" />
             </div>
           </div>
           <button v-if="phase === 'quiz' && !rereading" class="mini" @click="toggleReading">

@@ -340,6 +340,22 @@
   transform-origin: left;
   animation: grow 0.45s ease-out;
 }
+.review-progress {
+  margin: -6px 0 16px;
+}
+.review-counts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+  color: var(--secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.review-counts strong { color: var(--ink); }
+.review-progress .track { width: 100%; height: 6px; background: var(--track); }
+.review-progress .track i { animation: none; transition: width 0.25s ease; }
 .bite {
   font-size: 16px;
   margin: 22px 0 25px;
