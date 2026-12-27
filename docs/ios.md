@@ -12,7 +12,7 @@
 | xcodegen | `~/.local/bin/xcodegen` | Tauri 生成 Xcode 工程用 |
 | CocoaPods 1.11.3 | `~/.gem/ruby/2.6.0/bin/pod` | 用系统 Ruby 2.6 安装的兼容版本 |
 | brew 占位脚本 | `~/.local/bin/brew` | 本机没有 Homebrew；只是让 `tauri ios` 的依赖检查通过，不会真的安装东西 |
-| Xcode 工程 | `src-tauri/gen/apple/`（不提交，已 gitignore） | `npx tauri ios init --ci` 生成，删了就重跑一次 |
+| Xcode 工程 | `src-tauri/gen/apple/`（已提交） | 由 `tauri ios init` 生成后作为源维护；改了 `project.yml` 就在该目录跑 `xcodegen generate`。`build/`、`Externals/` 由 `gen/apple/.gitignore` 忽略 |
 
 每次开新终端先执行：
 
@@ -21,9 +21,16 @@ export PATH="$HOME/.local/node/bin:$HOME/.local/bin:$HOME/.gem/ruby/2.6.0/bin:$H
 cd ~/code/OwnTeacher
 ```
 
+## 应用图标
+
+- 源文件：`src-tauri/icons/app-icon.svg`（桌面：圆角透明）和 `src-tauri/icons/app-icon-ios.svg`（iOS：整块不透明方底，圆角由系统裁）。图样是深色底 + 白色书本（书签）+ 天蓝色星点。
+- 桌面图标：`npx tauri icon src-tauri/icons/app-icon.svg` 重写 `src-tauri/icons/` 下的 png/icns/ico（会顺带生成不用的 `Square*.png`、`StoreLogo.png`、`android/`，删掉即可）。
+- iOS 图标：`npx tauri icon src-tauri/icons/app-icon-ios.svg` 生成 `src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/` 全部尺寸，然后跑 `python3 tools/flatten-ios-icons.py` 去掉 alpha 通道（App Store 不接受带透明度的图标）。
+- `src-tauri/gen/apple/project.yml` 已设置 `ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon` 和 Info.plist 的 `CFBundleIconName: AppIcon`（缺这两项 Xcode 不会把图标编进 App）。
+
 ## 已经验证过的
 
-- `npx tauri ios build --debug --target aarch64-sim --no-sign --ci`：模拟器包构建成功，并在 iPhone 17 模拟器上启动，设置页正常显示 MiniMax 登录面板。
+- `npx tauri ios build --debug --target aarch64-sim --no-sign --ci`：模拟器包构建成功，并在 iPhone 17 模拟器上启动，设置页正常显示 MiniMax 登录面板，主屏幕显示 App 图标。
 - `npx tauri ios build --debug --target aarch64 --no-sign --ci`：真机 arm64 的未签名 `.ipa` 构建成功（在 `src-tauri/gen/apple/build/arm64/OwnTeacher.ipa`）。
 - 没有 Apple 开发者证书时只能构建到这一步；安装到真机需要在 Xcode 里用你的 Apple ID 签名。
 
