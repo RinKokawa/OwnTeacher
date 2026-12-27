@@ -2,9 +2,11 @@
 
 mod harness;
 mod links;
+mod reader;
 mod search;
 mod storage;
 mod updates;
+mod video;
 use harness::{Engine, Jobs};
 use storage::{Lesson, Library, Reply};
 use tauri::{Manager, State};
@@ -150,13 +152,34 @@ fn open_material(
     access.verify(&key)?;
     let lesson = db.get(storage::valid_id(&id)?)?;
     let saved = &lesson.units.get(unit).ok_or("找不到章节")?.recommendations;
-    links::open_saved(&url, saved)
+    links::launch(links::saved_url(&url, saved)?)
 }
 
 #[tauri::command]
-fn open_resource(access: State<'_, Access>, key: String, url: String) -> Reply<()> {
+async fn play_video(
+    app: tauri::AppHandle,
+    access: State<'_, Access>,
+    key: String,
+    url: String,
+    progress: tauri::ipc::Channel<video::Sample>,
+) -> Reply<()> {
     access.verify(&key)?;
-    links::open(&url)
+    let url = links::checked(&url)?;
+    if !video::is_video(&url) {
+        return Err("暂不支持此视频地址".into());
+    }
+    video::open(&app, url, Some(progress))
+}
+
+#[tauri::command]
+async fn open_resource(
+    app: tauri::AppHandle,
+    access: State<'_, Access>,
+    key: String,
+    url: String,
+) -> Reply<()> {
+    access.verify(&key)?;
+    links::open(&app, &url)
 }
 
 #[tauri::command]
@@ -198,16 +221,27 @@ fn main() {
     let init = format!(
         ";if (window.top === window.self) Object.defineProperty(window,'__OWNTEACHER_KEY__',{{value:'{key}'}});"
     );
+    let context = tauri::generate_context!();
+    #[cfg(debug_assertions)]
+    let context = {
+        let mut context = context;
+        context.set_default_window_icon(Some(tauri::include_image!("../src/assets/book-dev.png")));
+        context
+    };
     tauri::Builder::default()
-        .append_invoke_initialization_script(init)
         .manage(Access(key))
+        .manage(reader::Layouts::default())
         .manage(Jobs::default())
-        .setup(|app| {
+        .setup(move |app| {
             let data = std::env::var_os("OWNTEACHER_DATA_DIR")
                 .map(std::path::PathBuf::from)
                 .filter(|p| p.is_absolute())
                 .unwrap_or(app.path().app_local_data_dir()?);
             app.manage(Library::open(data).map_err(std::io::Error::other)?);
+            // Keep the classroom key out of every remote player window.
+            tauri::WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?
+                .initialization_script(init)
+                .build()?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -218,6 +252,10 @@ fn main() {
             save_note,
             ask,
             list_models,
+            reader::open_reader,
+            reader::reader_layout,
+            reader::reader_action,
+            play_video,
             open_resource,
             open_material,
             search_materials,
@@ -226,6 +264,6 @@ fn main() {
             window_action,
             cancel
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("OwnTeacher 启动失败");
 }

@@ -25,7 +25,7 @@ The desktop app checks the public [GitHub](https://github.com/RinKokawa/OwnTeach
 
 ## Study and review
 
-**Lesson guides.** Start with the objective and recommended resources. Links open in your default browser. Choose Bilibili or YouTube, replace or extend the list, or restore its original recommendations. The app does not automatically read linked pages or videos. Paste a short excerpt if you want the assistant to use it.
+**Lesson guides.** Start with the objective and recommended resources. Desktop video recommendations open in a dedicated window with local resume positions. Sign in there if prompted; its session is separate from your browser. Reading links open in a built-in document window with a collapsible notes and assistant panel. Select text to highlight, underline, or quote it in your course notes. Search shortcuts still use the default browser. Choose Bilibili or YouTube, replace or extend the list, or restore its original recommendations. When asking in the reader, the selected text or a bounded article excerpt is attached by default. Uncheck the attachment option to send only the question.
 
 **Short lessons.** New lessons contain two to five segments, each with an example and a short exercise. LaTeX formula lessons ask you to type source, preview the result, and correct it before continuing. Other lessons use single-choice checks. Read the explanation, ask for a different example, request a similar question, or explain the concept in your own words for feedback. These coaching exchanges are saved as chat, not scored as scheduled reviews. You can also split an older lesson into segments while retaining the original text.
 

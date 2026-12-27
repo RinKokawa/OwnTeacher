@@ -1,4 +1,6 @@
-import { invoke, isTauri } from '@tauri-apps/api/core'
+import { reactive } from 'vue'
+import { watchedSeconds, nextProgress, type Sample, type Progress } from './playback'
+import { Channel, invoke, isTauri } from '@tauri-apps/api/core'
 import type { Engine, Lesson, Selection, Task, Goal, Response } from './model'
 export const desktop = isTauri()
 type Workspace = {
@@ -50,6 +52,7 @@ export const ask = (
     revision?: string
     handwriting?: boolean
     drill?: number
+    page?: string
     unit?: number
     responses?: Response[]
   } & Partial<Goal>,
@@ -62,6 +65,43 @@ export const searchMaterials = (term: string, video: boolean) =>
   call<import('./resources').Link[]>('search_materials', { term, video })
 export const openMaterial = (id: string, unit: number, url: string) =>
   call<void>('open_material', { id, unit, url })
+const records = reactive<Record<string, Progress>>({})
+const videoKey = (unit: string, url: string) => 'ot.video.' + unit + ':' + url
+function record(key: string): Progress | undefined {
+  if (records[key]) return records[key]
+  try {
+    const saved = localStorage.getItem(key)
+    if (saved) return (records[key] = JSON.parse(saved))
+  } catch { /* Storage may be unavailable. */ }
+}
+export function videoProgress(unit: string, url: string) {
+  return record(videoKey(unit, url))
+}
+export async function playVideo(url: string, unit: string) {
+  if (!desktop) throw new Error('请在 OwnTeacher 桌面端播放视频')
+  const key = videoKey(unit, url)
+  const progress = new Channel<Sample>()
+  const requestedPart = Number(new URL(url).searchParams.get('p')) || 1
+  let previous: Sample | undefined
+  progress.onmessage = sample => {
+    const { position, duration, part } = sample
+    if (position < 0 || duration <= 0 || position > duration || part !== requestedPart) return
+    const added = watchedSeconds(previous, sample)
+    previous = sample
+    const old = record(key)
+    if (!added && (!sample.completed || old?.complete) && old?.position === position && old.part === part && old.duration === duration) return
+    const saved = nextProgress(old, sample, added)
+    records[key] = saved
+    try {
+      localStorage.setItem(key, JSON.stringify(saved))
+    } catch { /* Keep live progress visible when storage is full. */ }
+  }
+  return call<void>('play_video', { url, progress })
+}
+export async function openReader(url: string, id: string, course: string, unit: number) {
+  if (!desktop) throw new Error('请在 OwnTeacher 桌面端打开阅读资料')
+  return call<void>('open_reader', { url, id, course, unit })
+}
 export async function openResource(url: string) {
   if (desktop) return call<void>('open_resource', { url })
   window.open(url, '_blank', 'noopener,noreferrer')

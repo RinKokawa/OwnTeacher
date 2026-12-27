@@ -1,6 +1,6 @@
 use crate::storage::Reply;
 use tauri::Url;
-fn checked(value: &str) -> Reply<Url> {
+pub(crate) fn checked(value: &str) -> Reply<Url> {
     let url = Url::parse(value).map_err(|_| "无效的资料地址")?;
     if value.len() > 1800
         || url.scheme() != "https"
@@ -31,11 +31,15 @@ fn checked(value: &str) -> Reply<Url> {
     }
     Ok(url)
 }
-pub fn open(value: &str) -> Reply<()> {
-    launch(checked(value)?)
+pub fn open(app: &tauri::AppHandle, value: &str) -> Reply<()> {
+    let url = checked(value)?;
+    if crate::video::is_video(&url) {
+        return crate::video::open(app, url, None);
+    }
+    launch(url)
 }
 
-pub fn open_saved(value: &str, saved: &serde_json::Value) -> Reply<()> {
+pub fn saved_url(value: &str, saved: &serde_json::Value) -> Reply<Url> {
     let exists = ["bili", "youtube"].iter().any(|channel| {
         saved[*channel]["links"]
             .as_array()
@@ -44,7 +48,7 @@ pub fn open_saved(value: &str, saved: &serde_json::Value) -> Reply<()> {
     if !exists {
         return Err("请先保存本节资料".into());
     }
-    launch(crate::search::destination(value).ok_or("不支持该资料地址")?)
+    crate::search::destination(value).ok_or_else(|| "不支持该资料地址".into())
 }
 
 pub(crate) fn launch(url: Url) -> Reply<()> {
@@ -87,7 +91,11 @@ mod tests {
     use super::*;
     #[test]
     fn only_catalog_sites() {
-        assert!(open_saved("https://example.org/", &serde_json::json!({})).is_err());
+        assert!(saved_url("https://example.org/", &serde_json::json!({})).is_err());
+        let saved = serde_json::json!({"bili":{"links":[{"url":"https://example.org/article"},{"url":"https://127.0.0.1/"}]}});
+        assert!(saved_url("https://example.org/article", &saved).is_ok());
+        assert!(saved_url("https://example.org/other", &saved).is_err());
+        assert!(saved_url("https://127.0.0.1/", &saved).is_err());
         assert!(checked("https://wordrabbit.jp/grammar/").is_ok());
         assert!(checked("https://www.cac.gov.cn/2021-03/22/c_1617990997054277.htm").is_ok());
         assert!(checked("https://zh.wikipedia.org/?curid=12345").is_ok());

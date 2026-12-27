@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-72 -72 144 144" width="144" height="144" class="ot-success" aria-hidden="true" fill="#16a34a">
+  <style>
+    .ot-success .disc, .ot-success .pulse, .ot-success .sparks { transform-box: fill-box; transform-origin: center; }
+    .ot-success .pulse, .ot-success .sparks { opacity: 0; }
+    @media (prefers-reduced-motion: no-preference) {
+      .ot-success .ring { animation: ot-draw .48s ease-in-out both; }
+      .ot-success .disc { animation: ot-pop .44s .38s both, ot-fill .14s .38s ease-out both; }
+      .ot-success .check { animation: ot-draw .36s .56s ease-out both; }
+      .ot-success .pulse { animation: ot-pulse .55s .6s ease-out both; }
+      .ot-success .sparks { animation: ot-burst .48s .62s ease-out both; }
+    }
+    @keyframes ot-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    @keyframes ot-fill { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes ot-pop {
+      0% { transform: scale(.5); } 15% { transform: scale(.765); }
+      33% { transform: scale(1); } 45% { transform: scale(1.047); }
+      70% { transform: scale(1.008); } 100% { transform: scale(1); }
+    }
+    @keyframes ot-pulse {
+      from { opacity: 0; transform: scale(1); } 7% { opacity: .6; }
+      to { opacity: 0; transform: scale(1.55); }
+    }
+    @keyframes ot-burst {
+      from { opacity: 0; transform: scale(1); } 12.5% { opacity: 1; }
+      to { opacity: 0; transform: scale(1.32); }
+    }
+  </style>
+  <circle class="pulse" r="40" fill="none" stroke="#16a34a" stroke-width="3"/>
+  <g class="sparks">
+    <circle cy="-50" r="3"/><circle cx="35.355" cy="-35.355" r="3"/>
+    <circle cx="50" r="3"/><circle cx="35.355" cy="35.355" r="3"/>
+    <circle cy="50" r="3"/><circle cx="-35.355" cy="35.355" r="3"/>
+    <circle cx="-50" r="3"/><circle cx="-35.355" cy="-35.355" r="3"/>
+  </g>
+  <circle class="disc" r="40"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1">
+    <circle class="ring" r="40" transform="rotate(-90)" stroke="#16a34a" stroke-width="5" pathLength="1"/>
+    <path class="check" d="M-17 1 -5 13 18 -11" stroke="#fff" stroke-width="6" pathLength="1"/>
+  </g>
+</svg>

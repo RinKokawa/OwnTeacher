@@ -4,6 +4,7 @@ import { dark, setTheme } from '../theme'
 import { Minus, Square, Copy, X, Check, Sun, Moon } from 'lucide-vue-next'
 import { desktop, windowAction } from '../api'
 const props = defineProps<{ step: number; busy: boolean }>()
+const logo = import.meta.env.DEV ? new URL('../assets/book-dev.png', import.meta.url).href : '/book.svg'
 const max = ref(false)
 const steps = ['选择助教', '学习目标', '基础小测', '课程计划']
 async function win(name: string) {
@@ -30,7 +31,7 @@ onUnmounted(() => window.removeEventListener('resize', state))
 </script>
 <template>
   <header class="titlebar" @mousedown="drag">
-    <div class="brand"><img src="/book.svg" alt="" />OwnTeacher</div>
+    <div class="brand"><img :src="logo" alt="" />OwnTeacher</div>
     <div v-if="step < 4" class="stepper">
       <template v-for="(label, i) in steps" :key="label">
         <i v-if="i"></i>

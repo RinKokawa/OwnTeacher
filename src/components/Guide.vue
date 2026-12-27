@@ -3,8 +3,8 @@ import { inlineMarkdown } from '../render'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import {
   ArrowUpRight,
+  PanelRightOpen,
   BookOpen,
-  PlayCircle,
   Search,
   ChevronDown,
   RefreshCw,
@@ -12,9 +12,12 @@ import {
   Undo2,
   LoaderCircle,
 } from 'lucide-vue-next'
-import { desktop, openResource, openMaterial, searchMaterials } from '../api'
+import { desktop, openResource, openMaterial, playVideo, videoProgress, searchMaterials } from '../api'
 import { findMaterials, initialTerm, libraryVersion } from '../materials'
 import type { Link } from '../resources'
+import { progressLabel } from '../playback'
+import { readWithTools } from '../reader'
+import VideoRing from './VideoRing.vue'
 import { autoPlatform, searchShortcuts, type Platform } from '../resources'
 import { discover, lookup, recommended, maxLinks, type Mode } from '../discovery'
 import type { Workspace } from '../workspace'
@@ -23,6 +26,12 @@ const automatic = autoPlatform(Intl.DateTimeFormat().resolvedOptions().timeZone,
 const channel = computed(() => (w.platform === 'auto' ? automatic : w.platform))
 const saved = computed(() => w.unit?.recommendations?.[channel.value])
 const links = computed(() => recommended(w.course!.title, w.unit!, channel.value))
+const references = computed(() => links.value.map(link => {
+  const video = link.kind === '哔哩哔哩' || link.kind === 'YouTube'
+  const progress = video ? videoProgress(w.unitKey, link.url) : undefined
+  const hint = progress ? (progress.complete ? '已看完' : '内置播放') + ' · ' + progressLabel(progress) : ''
+  return { ...link, video, progress, hint: hint || (video ? '内置播放' : '在阅读窗口打开 · ' + link.url) }
+}))
 const shortcuts = computed(() => searchShortcuts(w.course!.title, w.unit!, channel.value))
 const busy = ref<Mode | null>(null)
 const status = ref('')
@@ -90,21 +99,24 @@ function reset() {
   status.value = ''
   void w.commit(w.course)
 }
-function visitLink(link: Link) {
-  if (!link.source || !desktop) return visit(link.url)
+function visitLink(link: Link & { video: boolean }) {
+  if (!link.source || !desktop) return visit(link.url, link.video)
   external.value = link
   dialog.value?.showModal()
 }
-async function confirmVisit() {
+async function confirmVisit(browser = false) {
   const link = external.value
   dialog.value?.close()
   if (!link || !w.course || !links.value.some(x => x.url === link.url)) return
+  if (!browser) return visit(link.url, link.kind === '哔哩哔哩' || link.kind === 'YouTube')
   try { await openMaterial(w.course.id, w.chapter, link.url) }
   catch (e) { w.toast(String(e)) }
 }
-async function visit(url: string) {
+async function visit(url: string, video?: boolean) {
   try {
-    await openResource(url)
+    if (video) await playVideo(url, w.unitKey)
+    else if (video === false) await readWithTools(w, url)
+    else await openResource(url)
   } catch (e) {
     w.toast(String(e))
   }
@@ -173,19 +185,18 @@ async function visit(url: string) {
     </details>
     <button
       class="reference"
-      v-for="link in links"
-      :key="link.url"
-      :title="link.url"
+      v-for="link in references"
+      :key="w.unitKey + link.url"
+      :title="link.hint"
       @click="visitLink(link)"
     >
-      <PlayCircle v-if="link.kind === '哔哩哔哩' || link.kind === 'YouTube'" :size="18" /><BookOpen
-        v-else
-        :size="17"
-      />
+      <VideoRing v-if="link.video" :progress="link.progress" />
+      <BookOpen v-else :size="17" />
       <span
         ><small>{{ link.kind }}{{ link.source ? ' · ' + site(link) : '' }}</small
         >{{ link.title }}<span v-if="link.reason" class="material-reason">{{ link.reason }}</span></span
-      ><ArrowUpRight :size="15" />
+      >
+      <PanelRightOpen v-if="!link.video" :size="15" />
     </button>
     <p v-if="busy || status" class="guide-status" role="status">
       {{ status || '正在查找本节资料…' }}
@@ -196,7 +207,8 @@ async function visit(url: string) {
         <strong>前往外部网站 · {{ site(external) }}</strong>
         <p>{{ external.url }}</p>
         <button class="outline" @click="dialog?.close()">取消</button>
-        <button class="primary" @click="confirmVisit">用浏览器打开</button>
+        <button class="outline" @click="confirmVisit(true)">用浏览器打开</button>
+        <button class="primary" @click="confirmVisit()">在应用内打开</button>
       </template>
     </dialog>
     <div class="source-search" role="group" aria-label="搜索本节主题">

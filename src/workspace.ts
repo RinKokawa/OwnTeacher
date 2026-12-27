@@ -302,8 +302,7 @@ export function useWorkspace() {
     const copy = JSON.parse(JSON.stringify(item)) as Lesson
     return persist(item.id, () => api.saveLesson(copy))
   }
-  function editNote(body: string) {
-    const id = currentId.value
+  function editNote(body: string, id = currentId.value) {
     notes[id] = body
     return persist('note.' + id, () => api.writeNote(id, body))
   }
@@ -494,11 +493,11 @@ export function useWorkspace() {
       pending[id] = undefined
     }
   }
-  async function run(task: StudyTask, question = '', source?: Message) {
-    const item = course.value!
+  async function run(task: StudyTask, question = '', source?: Message, reading?: { item: Lesson; index: number; page: string }) {
+    const item = reading?.item ?? course.value!
     const id = item.id,
-      index = chapter.value,
-      key = unitKey.value
+      index = reading?.index ?? chapter.value,
+      key = id + '-' + index
     if (pending[id] || !connected.value) return
     failures[key] = undefined
     if (source) generating[id] = source
@@ -509,7 +508,7 @@ export function useWorkspace() {
         item.messages.push({ role: 'user', text: question.trim(), unit: index })
       if (!(await commit(item))) throw Error('未能保存课程，已暂停请求。')
       const handwriting = task === 'teach' && teachesLatex(item, item.units[index])
-      const raw = await api.ask({ ...agent, id, task, unit: index, handwriting,
+      const raw = await api.ask({ ...agent, id, task, unit: index, handwriting, page: reading?.page,
         drill: source ? item.messages.indexOf(source) : undefined, context: learnerContext(item.profile, item) })
       if (task === 'teach') {
         const unit = item.units[index]
