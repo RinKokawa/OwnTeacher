@@ -21,7 +21,8 @@ function adjust(accept: boolean) {
 <template>
   <div v-if="open || proposal" class="profile">
     <section v-if="open">
-      <strong>学习档案 · {{ points.filter(p => p.state === '已掌握').length }} 已掌握 · {{ points.filter(p => p.state === '薄弱').length }} 薄弱</strong>
+      <strong>{{ course.title }}</strong>
+      <p>{{ points.filter(p => p.state === '已掌握' || p.state === '完全掌握').length }} 已掌握 · {{ points.filter(p => p.state === '薄弱').length }} 薄弱</p>
       <p><b>目标</b>　{{ course.goal }}</p>
       <p style="white-space: pre-line"><b>起点</b>　{{ course.level }}</p>
       <p v-for="q in course.profile?.interview" :key="q.question"><b>{{ q.question }}</b><br />{{ q.answer }}</p>
@@ -29,10 +30,14 @@ function adjust(accept: boolean) {
         <textarea :value="course.profile?.preference" maxlength="300" placeholder="例如：每天 20 分钟，先看例子再讲原理" @input="editPreference" />
       </label>
       <small>访谈、偏好和最多 8 个知识点的练习摘要会随教学请求发给助教。</small>
-      <p><b>知识点</b> · 连续答对 3 次记为已掌握，答错后转为薄弱。</p>
+      <p><b>知识点</b> · 连续答对 3 次记为已掌握，答错后转为薄弱。已斩的题不再复习。</p>
       <div v-for="p in points" :key="`${p.chapter}:${p.offset}`" class="point">
         <span>第 {{ p.chapter + 1 }} 节 · {{ p.card.title }}</span><b>{{ p.state }}</b>
-        <small v-if="p.card.memory">连对 {{ p.card.memory.streak }} 次 · 累计错 {{ p.card.memory.errors }} 次 {{ p.mistake ? ' · 易误选：' + p.mistake : '' }}</small>
+        <small v-if="p.card.memory?.masteredAt != null">
+          已斩 · {{ p.card.formula?.target ?? p.card.question }}
+          <button class="mini" @click="w.restore(course, p.card)">恢复复习</button>
+        </small>
+        <small v-else-if="p.card.memory">连对 {{ p.card.memory.streak }} 次 · 累计错 {{ p.card.memory.errors }} 次 {{ p.mistake ? ' · 易误选：' + p.mistake : '' }}</small>
       </div>
       <small v-if="!points.length">开始分段学习后，这里会显示各知识点的练习记录。</small>
     </section>

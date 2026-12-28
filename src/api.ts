@@ -1,5 +1,5 @@
 import { reactive } from 'vue'
-import { watchedSeconds, nextProgress, type Sample, type Progress } from './playback'
+import { ratingKey, type Rating, watchedSeconds, nextProgress, type Sample, type Progress } from './playback'
 import { Channel, invoke, isTauri } from '@tauri-apps/api/core'
 import type { Engine, Lesson, Selection, Task, Goal, Response } from './model'
 export const desktop = isTauri()
@@ -50,7 +50,7 @@ export const ask = (
     task: Task
     context?: string
     revision?: string
-    handwriting?: boolean
+    exercise?: 'choice' | 'git' | 'formula'
     drill?: number
     page?: string
     unit?: number
@@ -77,7 +77,24 @@ function record(key: string): Progress | undefined {
 export function videoProgress(unit: string, url: string) {
   return record(videoKey(unit, url))
 }
-export async function playVideo(url: string, unit: string) {
+type Ratings = Record<string, { rating: Exclude<Rating, 'clear'>; title: string }>
+const ratings = reactive<Record<string, Ratings>>({})
+export function videoRatings(unit: string): Ratings {
+  if (!ratings[unit]) {
+    try {
+      ratings[unit] = JSON.parse(localStorage.getItem('ot.ratings.' + unit) || '{}')
+    } catch { ratings[unit] = {} }
+  }
+  return ratings[unit]
+}
+export function rateVideo(unit: string, key: string, rating: Rating, title: string) {
+  const entries = videoRatings(unit)
+  if (rating === 'clear') delete entries[key]
+  else entries[key] = { rating, title }
+  try { localStorage.setItem('ot.ratings.' + unit, JSON.stringify(entries)) }
+  catch { /* Keep feedback active in this session. */ }
+}
+export async function playVideo(url: string, unit: string, title: string) {
   if (!desktop) throw new Error('请在 OwnTeacher 桌面端播放视频')
   const key = videoKey(unit, url)
   const progress = new Channel<Sample>()
@@ -86,6 +103,7 @@ export async function playVideo(url: string, unit: string) {
   progress.onmessage = sample => {
     const { position, duration, part } = sample
     if (position < 0 || duration <= 0 || position > duration || part !== requestedPart) return
+    if (sample.completed && sample.rating) rateVideo(unit, ratingKey(url), sample.rating, title)
     const added = watchedSeconds(previous, sample)
     previous = sample
     const old = record(key)

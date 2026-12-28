@@ -1,3 +1,4 @@
+import { tasks, type GitTask } from './gitTasks.ts'
 import { makeTask, type FormulaTask } from './latex.ts'
 
 export const engines = ['pi', 'codex', 'claude', 'qwen', 'agy'] as const
@@ -11,7 +12,7 @@ export const engineNames = {
 }
 export type Selection = { provider: Engine; model: string }
 export type StudyTask = 'teach' | 'chat' | 'lab'
-export type Task = 'materials' | 'exam' | 'interview' | 'assess' | 'plan' | StudyTask
+export type Task = 'materials' | 'exam' | 'explore' | 'interview' | 'assess' | 'plan' | StudyTask
 export type Response = {
   question: string
   answer: string | null
@@ -21,6 +22,8 @@ export type Response = {
   extra?: boolean
 }
 export type Memory = {
+  masteredAt?: number
+  masteredInReview?: boolean
   mistakes?: number[]
   due: number
   last: number
@@ -39,6 +42,8 @@ export type Card = {
   explanation: string
   memory?: Memory
   formula?: FormulaTask
+  gitTask?: GitTask
+  gitAssisted?: boolean
   adjustment?: 'added' | 'declined'
 }
 export type Learning = {
@@ -216,20 +221,28 @@ export function completed(responses: Response[]) {
     responses.every((r) => r.answer === null || !!r.answer.trim())
   )
 }
-export function parseCards(raw: string, legacy = false, handwriting = false): Learning {
+export function parseCards(raw: string, legacy = false, handwriting = false, git = false): Learning {
   const err = new Error('短讲义或配套练习不完整，请重试。')
   const list = readObject(raw, err)?.cards
   if (!Array.isArray(list) || list.length < 2 || list.length > (legacy ? 10 : 5)) throw err
-  const cards: Card[] = list.map((q) => ({
-    title: text(q?.title, 100, err),
-    body: text(q?.body, 420, err),
-    question: text(q?.question, 450, err),
-    ...(handwriting ? {
-      formula: makeTask(text(q.target, 300, err), text(q.question, 450, err), text(q.explanation, 650, err)),
-      options: [], correct: -1,
-    } : choice(q, err)),
-    explanation: text(q.explanation, 650, err),
-  }))
+  const cards: Card[] = list.map((q) => {
+    if (git) {
+      const id = q?.gitTask as GitTask
+      if (typeof id !== 'string' || !Object.hasOwn(tasks, id)) throw err
+      return { title: text(q.title, 100, err), body: text(q.body, 420, err), gitTask: id,
+        question: tasks[id].prompt, explanation: tasks[id].why, options: [], correct: -1 }
+    }
+    return {
+      title: text(q?.title, 100, err),
+      body: text(q?.body, 420, err),
+      question: text(q?.question, 450, err),
+      ...(handwriting ? {
+        formula: makeTask(text(q.target, 300, err), text(q.question, 450, err), text(q.explanation, 650, err)),
+        options: [], correct: -1,
+      } : choice(q, err)),
+      explanation: text(q.explanation, 650, err),
+    }
+  })
   if (new Set(cards.map((q) => q.formula?.target ?? q.question)).size !== cards.length) throw err
   return { cards, cursor: 0, phase: 'read', legacy }
 }

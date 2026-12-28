@@ -54,8 +54,7 @@
   right: 5px;
 }
 .more-tools:hover,
-.source-setting:hover,
-.day-bar:hover {
+.source-setting:hover {
   background: var(--soft);
 }
 .pick-list {
@@ -143,7 +142,6 @@
   font-size: clamp(23px, 2vw, 31px);
   margin: 11px 0;
 }
-.day-bar,
 .study-meta,
 .recap,
 .guide-head,
@@ -155,47 +153,6 @@
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.study-overview {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  padding-bottom: 12px;
-  margin-bottom: 26px;
-  border-bottom: 1px solid var(--rule);
-}
-.study-overview button {
-  padding: 6px 4px;
-  border-radius: 6px;
-  font-size: 13px;
-  color: var(--secondary);
-  gap: 6px;
-}
-.study-overview button:hover, .study-overview button[aria-expanded=true] { background: var(--soft); }
-.day-bar span { color: var(--dim); font-size: 12px; }
-.study-overview .profile-link { margin-left: auto; }
-.study-overview .review-link { color: var(--warning); background: var(--warning-bg); padding-inline: 9px; }
-.study-overview .lucide-chevron-down { transition: transform 0.25s; }
-.flipped {
-  transform: rotate(180deg);
-}
-.agenda {
-  background: var(--soft);
-  padding: 15px 18px;
-  border-radius: 10px;
-  margin: -18px 0 24px;
-  line-height: 1.75;
-  font-size: 13px;
-}
-.agenda p {
-  margin-top: 5px;
-  color: var(--secondary);
-}
-.agenda .outline {
-  margin-top: 10px;
-  height: 32px;
-  font-size: 12.5px;
 }
 .guide {
   margin: 18px 0 6px;
@@ -652,7 +609,6 @@
   .viewer article {
     padding-inline: 22px;
   }
-  .study-overview { gap: 4px; }
   .learning h1 {
     font-size: 22px;
   }

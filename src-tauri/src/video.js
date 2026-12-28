@@ -60,9 +60,28 @@
   const originalUrl = location.href
   const part = Number(lesson.split(':')[3])
   let finished = false, completed = false, leave = false
-  let finalSample
+  let finalSample, rating, pendingRating
   // Keep native controls, subtitles and danmaku. Do not move the site's player
   // out of its component tree (that would reset playback on a re-render).
+  let lastInput = performance.now()
+  let idle = false
+  function setIdle(value) {
+    if (!bili || idle === value) return
+    idle = value
+    document.documentElement.toggleAttribute('data-ot-idle', value)
+  }
+  function wake() {
+    lastInput = performance.now()
+    setIdle(false)
+  }
+  if (bili) {
+    for (const type of ['pointermove', 'pointerdown', 'pointerup', 'keydown', 'wheel'])
+      document.addEventListener(type, wake, { capture: true, passive: true })
+    document.addEventListener('pause', event => {
+      if (event.target === active) wake()
+    }, true)
+  }
+
   function focusPlayer() {
     const root = bili ? '.bpx-player-container' : '#movie_player'
     const style = document.createElement('style')
@@ -76,6 +95,27 @@
         position:fixed !important; inset:0 !important; z-index:2147483600 !important;
         width:100vw !important; height:100vh !important; max-width:none !important; max-height:none !important;
         margin:0 !important; padding:0 !important; border-radius:0 !important; background:#000 !important;
+      }
+      /* Keep the site's visibility anchor in view. A fixed child alone leaves
+         a collapsed, off-screen slot and can trigger the draggable mini player. */
+      #playerWrap:has(.bpx-player-container), #bilibili-player:has(.bpx-player-container) {
+        position:fixed !important; inset:0 !important; margin:0 !important;
+        width:100vw !important; height:100vh !important; max-width:none !important;
+      }
+      .bpx-player-container, .bpx-player-container :is(.bpx-player-video-area,
+        .bpx-player-video-wrap, video, bwp-video, .bpx-player-dm-wrap, canvas) {
+        cursor:default !important;
+      }
+      .bpx-player-container[data-screen="mini"] :is([class*="-mini-"], [class*="-miniplayer-"]) {
+        cursor:default !important;
+      }
+      html[data-ot-idle] .bpx-player-container:not(:has(.bpx-player-control-wrap:hover, :active, :focus-visible)) {
+        &, & * { cursor:none !important; }
+        & :is(.bpx-player-state-play, .bpx-player-state-pause, .bpx-player-control-wrap,
+          .bpx-player-mini-mask, .bpx-player-mini-control, .bpx-player-mini-warp,
+          .bpx-player-mini-wrap, .bpx-player-miniplayer) {
+          opacity:0 !important;
+        }
       }
       .bpx-player-ctrl-next, .bpx-player-ending, .bpx-player-ending-panel,
       .bpx-player-ctrl-playlist, .bpx-player-ctrl-prev, .bpx-player-top-wrap,
@@ -96,6 +136,7 @@
 
   function endLesson(media) {
     if (!ready || finished || !media || !Number.isFinite(media.duration) || media.duration <= 0) return
+    setIdle(false)
     finished = completed = true
     finalSample = { ...snapshot(media), position: media.duration, playing: false }
     media.pause()
@@ -113,6 +154,32 @@
     mark.style.cssText = 'display:block;width:144px;height:144px;margin:-18px auto -4px'
     dialog.append(mark)
     dialog.append(title)
+    const prompt = document.createElement('p')
+    prompt.style.cssText = 'margin:0 0 8px;color:#565955;font:14px system-ui'
+    const choices = document.createElement('div')
+    choices.style.cssText = 'display:flex;justify-content:center;gap:8px;margin-bottom:22px'
+    const options = [['helpful', '有帮助'], ['skip', '不合适']]
+    function updateRating() {
+      prompt.textContent = rating === 'skip' ? '本节将不再推荐这集' :
+        rating === 'helpful' ? '谢谢反馈！' : '这集对你有帮助吗？'
+      options.forEach(([value, label], index) => {
+        const button = choices.children[index]
+        button.textContent = (rating === value ? '✓ ' : '') + label
+        button.style.cssText = 'font:14px system-ui;border:1px solid #ddd;border-radius:18px;padding:6px 14px;cursor:pointer;color:#232422;background:' +
+          (rating === value ? '#e4f3e9' : '#fff')
+      })
+    }
+    for (const [value] of options) {
+      const button = document.createElement('button')
+      button.onclick = () => {
+        rating = rating === value ? undefined : value
+        pendingRating = rating || 'clear'
+        updateRating()
+      }
+      choices.append(button)
+    }
+    updateRating()
+    dialog.append(prompt, choices)
     for (const label of ['再看一遍', '返回学习']) {
       const button = document.createElement('button')
       button.textContent = label
@@ -246,11 +313,19 @@
       : '#movie_player:not(.ad-showing) video.html5-main-video')
   }
   window.__otPlayback = () => {
-    if (finished) return { ...finalSample, leave }
+    if (finished) return withRating({ ...finalSample, leave })
     if (!ready || progressKey() !== lesson) return null
     const media = playerMedia()
     if (!media || !Number.isFinite(media.duration) || media.duration <= 0) return null
-    return snapshot(media)
+    return withRating(snapshot(media))
+  }
+
+  function withRating(sample) {
+    if (pendingRating) {
+      sample.rating = pendingRating
+      pendingRating = undefined
+    }
+    return sample
   }
 
   function snapshot(media) {
@@ -291,7 +366,9 @@
   // Some custom video elements don't propagate 'ended'. Stop just before
   // the playlist controller can replace the source.
   setInterval(() => {
-    if (finished || !active || active.paused || active.seeking || active !== playerMedia()) return
+    const playing = !finished && active && !active.paused && !active.seeking && active === playerMedia()
+    if (bili) setIdle(!!playing && performance.now() - lastInput >= 2000)
+    if (!playing) return
     if (active.duration - active.currentTime <= 0.15 * (active.playbackRate || 1)) endLesson(active)
   }, 100)
   window.addEventListener('pagehide', () => {

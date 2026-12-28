@@ -55,7 +55,15 @@ watch(
   () => w.questionIndex,
   () => nextTick(() => input.value?.focus()),
 )
+function randomTopic() {
+  const candidates = w.topics.filter(topic => topic !== w.confirmedGoal)
+  w.chooseTopic(candidates[Math.floor(Math.random() * candidates.length)])
+}
 function back() {
+  if (w.topics.length) {
+    w.resetInterview()
+    return
+  }
   w.planError = ''
   if (w.course) w.screen = 'study'
   else w.screen = 'setup'
@@ -135,11 +143,26 @@ function submit() {
     </template>
     <form v-else @submit.prevent="submit">
       <template v-if="w.screen === 'goal'">
-        <img class="illustration small" src="/reading.svg" alt="" />
-        <h1>你想学什么？</h1>
-        <p class="lead">可以先聊聊学习需求，也可以直接开始小测。</p>
+        <template v-if="w.topics.length">
+          <h1>哪个问题让你好奇？</h1>
+          <p class="lead">选一个方向，不计分。也可以在下方自己写。</p>
+          <div class="topics" role="group" aria-label="学习方向">
+            <label v-for="topic in w.topics" :key="topic">
+              <input type="radio" name="topic" :checked="w.confirmedGoal === topic"
+                :disabled="w.planning" @change="w.chooseTopic(topic)" />
+              {{ topic }}
+            </label>
+            <button type="button" class="outline" :disabled="w.planning" @click="randomTopic">帮我随机选一个</button>
+          </div>
+        </template>
+        <template v-else>
+          <img class="illustration small" src="/reading.svg" alt="" />
+          <h1>你想学什么？</h1>
+          <p class="lead">还没想好？试试输入“随便学点什么”，让助教给你几个方向。</p>
+        </template>
         <textarea
           v-model="w.draft.goal"
+          :class="{ compact: w.topics.length }"
           autofocus
           maxlength="1500"
           aria-label="学习目标"
@@ -222,7 +245,7 @@ function submit() {
       <p class="helper" v-else-if="!w.connected">请在桌面版连接已登录的助教后开始小测。</p>
       <div v-if="w.planning" class="working" role="status">
         <LoaderCircle class="spin" :size="17" />{{
-          w.interviewing ? '正在准备访谈…' : w.screen === 'goal' ? '正在根据目标准备小测…' : '正在分析回答，安排课程…'
+          w.interviewing ? '正在了解你的学习需求…' : w.screen === 'goal' ? '正在根据目标准备小测…' : '正在分析回答，安排课程…'
         }}
         <button type="button" @click="cancel(w.draftId)">
           <Square :size="11" fill="currentColor" />停止
@@ -230,10 +253,10 @@ function submit() {
       </div>
       <div v-else-if="w.screen === 'goal'" class="row actions">
         <button class="outline" type="button" @click="back"><ArrowLeft :size="16" />返回</button>
-        <button v-if="!w.interview.length" type="button" class="outline"
+        <button v-if="!w.interview.length && !w.topics.length" type="button" class="outline"
           :disabled="!w.connected || !w.draft.goal.trim()" @click="w.beginInterview">先聊聊需求</button>
-        <button class="primary" :disabled="!w.connected || !w.draft.goal.trim()">
-          开始小测<ArrowRight :size="16" />
+        <button class="primary" :disabled="!w.connected || !w.draft.goal.trim() || (!!w.topics.length && !w.confirmedGoal)">
+          {{ w.confirmedGoal ? '开始小测' : '继续' }}<ArrowRight :size="16" />
         </button>
       </div>
       <div v-else class="question-actions">
@@ -262,6 +285,12 @@ function submit() {
   </section>
 </template>
 <style scoped>
+.topics { display: grid; gap: 7px; margin-bottom: 12px; }
+.topics label { display: flex; align-items: center; gap: 10px; text-align: left; font-size: 14px; line-height: 1.5; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
+.topics label:has(:checked), .topics label:hover { border-color: currentColor; }
+.topics input { width: 16px; height: 16px; flex: none; margin: 0; accent-color: currentColor; }
+.topics button { justify-self: center; }
+.planner textarea.compact { height: 68px; padding: 9px 12px; }
 .interview { margin: 18px 0; text-align: left; font-size: 14px; line-height: 1.6; }
 .interview p { color: var(--secondary); font-size: 13px; }
 .interview label { display: block; margin-top: 12px; }

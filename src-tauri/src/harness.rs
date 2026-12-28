@@ -165,6 +165,7 @@ fn args(engine: &str) -> Reply<&'static [&'static str]> {
 #[derive(serde::Deserialize, Debug, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Task {
+    Explore,
     Interview,
     Assess,
     Plan,
@@ -183,6 +184,15 @@ struct Response {
     expected: Option<String>,
 }
 
+#[derive(serde::Deserialize, Default, Clone, Copy)]
+#[serde(rename_all = "lowercase")]
+enum Exercise {
+    #[default]
+    Choice,
+    Formula,
+    Git,
+}
+
 #[derive(serde::Deserialize)]
 pub struct Request {
     id: String,
@@ -198,7 +208,7 @@ pub struct Request {
     #[serde(default)]
     revision: String,
     #[serde(default)]
-    handwriting: bool,
+    exercise: Exercise,
     #[serde(default)]
     drill: Option<usize>,
     #[serde(default)]
@@ -375,8 +385,17 @@ fn onboarding_prompt(req: &Request) -> Reply<String> {
         return Err("请先描述想学的内容".into());
     }
     let goal = serde_json::to_string(req.goal.trim()).map_err(|e| e.to_string())?;
-    if req.task == Task::Interview {
+    if matches!(req.task, Task::Explore | Task::Interview) {
+        let route = r#"先判断学习者是否指定了学科或主题。没有指定（例如“随意给我塞一些知识吧”）且没有方向限制，只返回 {"general":true}。若仅有宽泛领域、偏好或限制，需进一步选择，只返回 {"topics":["方向：具体有趣的问题？", "..."]}，给出 4 至 6 个符合限制、各自独立的不同选题，每项最多 60 字，不标号，不设正确答案。已经有具体学习主题时，不因缺少水平、时间或偏好而要求选方向。不要出考题。"#;
+        if req.task == Task::Explore {
+            return Ok(format!(r#"{ROLE}
+{route}
+已有具体主题时只返回 {{"ready":true}}。只输出一个 JSON 对象。
+学习目标：{goal}"#));
+        }
         return Ok(format!(r#"{ROLE}
+{route}
+仅当已有具体主题时：
 围绕学习目标提出 2 至 4 个不同的简短访谈问题，优先了解目标用途、已有经验、每日时间和教学偏好。不要重复已明确的信息，不问隐私，不出考题。每题不超过 120 字。仅输出 JSON：{{"questions":["问题一","问题二"]}}
 学习目标：{goal}"#));
     }
@@ -384,9 +403,9 @@ fn onboarding_prompt(req: &Request) -> Reply<String> {
     if req.task == Task::Assess {
         let schema = r#"{"questions":[{"question":"具体题干","options":["甲","乙","丙"],"correct":1,"probe":"若判断有误，用另一个情境检验同一基础的简答题"},{"question":"开放应用题"}]}"#;
         return Ok(format!("{ROLE}
-目标为 LaTeX 公式书写时，至少两道简答题要求学生独立输入公式源码，不提示命令。按目标跨度设计 5 到 8 道不同的核心诊断题，从先修知识、基本判断到实际应用，逐渐深入。不问水平、偏好或学习安排。用学生易懂的情境。
+技能类目标至少两道简答题要求独立完成目标操作，不提示答案。按目标跨度设计 5 到 8 道不同的核心诊断题，从先修知识、基本判断到实际应用，逐渐深入。不问水平、偏好或学习安排。用学生易懂的情境。
 包含至少 3 道单选题，每道 3 到 4 个互不重复的选项，唯一正确答案的 correct 是从 0 开始的整数下标，分散正确位置。每道单选另附一个独立的简短 probe 追问，换个更基础的例子定位误解，不能依赖上一题的上下文。至少 1 道非选择的简答题只含 question，可用一两句话回答。不要写题号、解析、课程或任何开场白。
-题干或选项中需要展示排版效果时用 $...$。要求辨认源码或写法时，每个源码选项必须整体用 Markdown 反引号包裹，保留待辨认的定界符，例如 `$x^2$` 与 `$$x^2$$`，不要附带渲染结果。JSON 中反斜杠必须双写。
+仅当学习目标涉及数学公式时，展示排版效果用 $...$。要求辨认源码或写法时，每个源码选项必须整体用 Markdown 反引号包裹，保留待辨认的定界符，不要附带渲染结果。JSON 中反斜杠必须双写。
 只输出一个合法 JSON 对象，以下是两种题型的格式示例，请给足 5 至 8 题：
 {schema}
 学习目标：{goal}"));
@@ -415,7 +434,7 @@ fn onboarding_prompt(req: &Request) -> Reply<String> {
     Ok(format!("{ROLE}
 本轮任务是根据学前小测安排课程和外部自学导读，不要写讲义。expected 是选择题正确答案。每一节都要给一个适合搜索公开教学视频和网站的具体关键词 keyword（学科 + 该节知识点，最多 36 字），不能包含用户私人信息或网址。focus 只写一个看资料时要解决的问题，最多 80 字，避免杜撰来源。先逐题判断学生的理解与误区。answer 为 null 表示暂时不会。只从答题证据推断，未展示的能力不视为已掌握；全部不会时从最基础的直观体验入手。
 level 分三项，每项用一句话，不超过 100 字。strengths 仅列有证据的基础，证据不足写“尚未确认”；gaps 指出待补知识；strategy 解释安排理由。不要打分、贴标签或复述原始回答。跳过或简短复习已掌握的部分，为薄弱环节安排练习，再过渡到目标任务。
-技能课必须安排学生亲自产出，不能把选择题当成实操。LaTeX 数学课各节明确要手写的公式结构，最后安排独立完成工作场景复合公式。根据目标和诊断自主确定节数、每节时长、顺序和复习间隔。1 到 12 节，每节 5 到 25 分钟。day 是相对学习日，从 1 开始按顺序递增，可安排间隔复习，最后不超过第 90 天。最后一节应能独立运用。无需学生再做决策，不要追问或提供多套方案。
+技能课必须安排学生亲自产出，不能把选择题当成实操。各节明确具体练习，最后安排独立完成真实场景任务。根据目标和诊断自主确定节数、每节时长、顺序和复习间隔。1 到 12 节，每节 5 到 25 分钟。day 是相对学习日，从 1 开始按顺序递增，可安排间隔复习，最后不超过第 90 天。最后一节应能独立运用。无需学生再做决策，不要追问或提供多套方案。
 只返回一个合法 JSON 对象，严格使用以下结构，每节独立填写正整数 day 和 minutes。
 {schema}
 学习目标：{goal}
@@ -448,7 +467,7 @@ const DRILL: &str = r#"
 ```
 LaTeX 公式书写练习必须用第一种，target 是可用 KaTeX 渲染的单行源码，不带定界符，JSON 中反斜杠双写。学生会看到目标排版，题干不能给出源码。其他练习用第二种，3 或 4 个不同选项，correct 从 0 开始。只返回一张卡，不复用示例。普通答疑不强制出题。"#;
 
-fn lesson_prompt(lesson: &Lesson, task: &Task, index: usize, handwriting: bool, drill: Option<usize>) -> Reply<String> {
+fn lesson_prompt(lesson: &Lesson, task: &Task, index: usize, exercise: Exercise, drill: Option<usize>) -> Reply<String> {
     if let (Task::Chat, Some(position)) = (task, drill) {
         return drill_prompt(lesson, index, position);
     }
@@ -458,7 +477,7 @@ fn lesson_prompt(lesson: &Lesson, task: &Task, index: usize, handwriting: bool, 
     {
         return Err("请先输入问题".into());
     }
-    prompt(lesson, task, index, handwriting)
+    prompt(lesson, task, index, exercise)
 }
 
 fn drill_prompt(lesson: &Lesson, index: usize, position: usize) -> Reply<String> {
@@ -469,7 +488,7 @@ fn drill_prompt(lesson: &Lesson, index: usize, position: usize) -> Reply<String>
         lesson.title, m.text.chars().take(12000).collect::<String>()))
 }
 
-fn prompt(lesson: &Lesson, task: &Task, index: usize, handwriting: bool) -> Reply<String> {
+fn prompt(lesson: &Lesson, task: &Task, index: usize, mode: Exercise) -> Reply<String> {
     let unit = lesson.units.get(index).ok_or("请先选择章节")?;
     let mut out=format!("{ROLE}\n课程：{}\n学习目标：{}\n已有基础：{}\n课程大纲：{}\n当前第 {} 节：{}（{} 分钟）\n本节目标：{}\n",
         lesson.title,lesson.goal,lesson.level,lesson.units.iter().map(|u|u.title.as_str()).collect::<Vec<_>>().join(" → "),
@@ -480,7 +499,9 @@ fn prompt(lesson: &Lesson, task: &Task, index: usize, handwriting: bool) -> Repl
     }
     match task {
         Task::Teach=>{
-            let (exercise, schema) = if handwriting {
+            let (exercise, schema) = if matches!(mode, Exercise::Git) {
+                ("每段对应一个模拟终端实操，不出选择题。根据本节目标选不同的 gitTask，讲义用例子教会该任务所需命令。可选：init 初始化空仓库、inspect 列出隐藏目录并查看空仓库状态、status 查看未跟踪文件、add 暂存、commit 首次提交、log 查看历史、branch 查看当前分支、switch 创建并切换分支、merge 快进合并、diff 对比暂存前后、restore 取消暂存、workflow 从空目录新建文件到提交并检查状态。仅从这些标识选择，不要生成终端脚本。", r#"{"cards":[{"title":"知识点","body":"短讲义与命令示例","gitTask":"init"},{"title":"另一个知识点","body":"短讲义与命令示例","gitTask":"status"}]}"#)
+            } else if matches!(mode, Exercise::Formula) {
                 ("每段必须让学生亲手输入 LaTeX，不出选择题。question 描述工作场景和具体任务，不泄露源码。target 只填一道可直接由 KaTeX 渲染的目标公式源码（不含美元符号或围栏，单行，最多 180 字符）。由浅入深，用与讲义示例不同的数据，末题综合运用。explanation 说明命令分组和易错点。", r#"{"cards":[{"title":"知识点","body":"短讲义与例子","question":"手写这个比值","target":"\\frac{x_1}{y^2}","explanation":"说明分子分母分组"}]}"#)
             } else {
                 ("每段后必须有一道能独立用于复习的单选题，结合实际应用，3 或 4 个具体选项，正确下标 correct 从 0 开始，正确位置要变化。explanation 直接讲依据和易错原因，不仅重复答案，不要使用选项字母。", r#"{"cards":[{"title":"一个知识点","body":"两三个短段落，带实例","question":"独立的应用情境","options":["选项一","选项二","选项三"],"correct":1,"explanation":"解释原理、正确理由与常见误解"}]}"#)
@@ -493,7 +514,7 @@ fn prompt(lesson: &Lesson, task: &Task, index: usize, handwriting: bool) -> Repl
                 out.push_str(&format!("\n已有讲义，依据原文提炼为 3 至 10 张短讲义，覆盖关键概念和典型误区，尊重原文事实。以下是原文：\n{}",unit.body.chars().take(24000).collect::<String>()));
             }
             let weak:Vec<_>=lesson.units.iter().flat_map(|u|u.learning["cards"].as_array().into_iter().flatten())
-                .filter(|c|c["memory"]["streak"]==0).filter_map(|c|c["title"].as_str()).take(8).collect();
+                .filter(|c|c["memory"]["masteredAt"].is_null() && c["memory"]["streak"]==0).filter_map(|c|c["title"].as_str()).take(8).collect();
             if !weak.is_empty(){out.push_str(&format!("\n前序练习的薄弱点：{}。相关时用一个例子衔接。",weak.join("、")));}
 
             return Ok(out)
@@ -503,7 +524,7 @@ fn prompt(lesson: &Lesson, task: &Task, index: usize, handwriting: bool) -> Repl
             out.push_str("针对最后一个学生问题进行简明 Markdown 讲解，用具体例子引导思考。需要生成可运行的实验时，提醒学生开启输入区的实验模式。");
             out.push_str(DRILL);
         }
-        Task::Interview | Task::Assess | Task::Plan | Task::Exam | Task::Materials=>return Err("无效的任务".into())
+        Task::Explore | Task::Interview | Task::Assess | Task::Plan | Task::Exam | Task::Materials=>return Err("无效的任务".into())
     }
     out.push_str(&format!(
         "\n本节讲义摘录：{}\n以下是本节最近的对话。\n",
@@ -551,7 +572,7 @@ impl Jobs {
         if !valid_model(&request.model) {
             return Err("无效的模型 ID".into());
         }
-        let input = if matches!(request.task, Task::Interview | Task::Assess | Task::Plan) {
+        let input = if matches!(request.task, Task::Explore | Task::Interview | Task::Assess | Task::Plan) {
             onboarding_prompt(&request)?
         } else if request.task == Task::Materials {
             let lesson = db.get(&id)?;
@@ -564,7 +585,7 @@ impl Jobs {
             exam_prompt(&db.get(&id)?, &request.context)?
         } else {
             let lesson = db.get(&id)?;
-            let content = lesson_prompt(&lesson, &request.task, request.unit, request.handwriting, request.drill)?;
+            let content = lesson_prompt(&lesson, &request.task, request.unit, request.exercise, request.drill)?;
             let mut text = content + &learner_context(&request);
             if request.task == Task::Chat && !request.page.is_empty() {
                 let excerpt: String = request.page.chars().take(12000).collect();
@@ -710,6 +731,11 @@ mod tests {
         let mut req: Request = serde_json::from_str(
             r#"{"id":"x","task":"interview","provider":"pi","model":"","goal":"日语","context":"每天半小时"}"#,
         ).unwrap();
+        req.task = Task::Explore;
+        let explore = onboarding_prompt(&req).unwrap();
+        assert!(explore.contains("general") && explore.contains("topics") && explore.contains("ready"));
+        assert!(!explore.contains("LaTeX") && !explore.contains("每天半小时"));
+        req.task = Task::Interview;
         let interview = onboarding_prompt(&req).unwrap();
         assert!(interview.contains("日语") && !interview.contains("每天半小时"));
         req.task = Task::Assess;
@@ -808,9 +834,11 @@ mod tests {
             ],
             messages,
         };
-        let writing = prompt(&lesson, &Task::Teach, 0, true).unwrap();
+        let git = prompt(&lesson, &Task::Teach, 0, Exercise::Git).unwrap();
+        assert!(git.contains("gitTask") && !git.contains("单选题"));
+        let writing = prompt(&lesson, &Task::Teach, 0, Exercise::Formula).unwrap();
         assert!(writing.contains("\"target\"") && !writing.contains("\"options\""));
-        let request = prompt(&lesson, &Task::Chat, 0, false).unwrap();
+        let request = prompt(&lesson, &Task::Chat, 0, Exercise::Choice).unwrap();
         assert!(request.contains("turn-19") && request.contains("当前讲义"));
         assert!(!request.contains("turn-18") && !request.contains("turn-00"));
         assert!(request.contains("```practice"));
@@ -822,10 +850,10 @@ mod tests {
         let paper = exam_prompt(&lesson, plan).unwrap();
         assert!(paper.contains("嵌套") && !paper.contains("turn-19"));
         lesson.messages[19].role = "assistant".into();
-        assert!(lesson_prompt(&lesson, &Task::Chat, 0, false, None).is_err());
-        assert!(lesson_prompt(&lesson, &Task::Chat, 1, false, Some(19)).is_err());
-        assert!(lesson_prompt(&lesson, &Task::Chat, 0, false, Some(17)).is_err());
-        let card = lesson_prompt(&lesson, &Task::Chat, 0, false, Some(19)).unwrap();
+        assert!(lesson_prompt(&lesson, &Task::Chat, 0, Exercise::Choice, None).is_err());
+        assert!(lesson_prompt(&lesson, &Task::Chat, 1, Exercise::Choice, Some(19)).is_err());
+        assert!(lesson_prompt(&lesson, &Task::Chat, 0, Exercise::Choice, Some(17)).is_err());
+        let card = lesson_prompt(&lesson, &Task::Chat, 0, Exercise::Choice, Some(19)).unwrap();
         assert!(card.contains("turn-19") && !card.contains("turn-17"));
     }
     #[test]

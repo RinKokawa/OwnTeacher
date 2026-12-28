@@ -93,6 +93,7 @@ type Services = {
   search: (query: string, video: boolean) => Promise<Link[]>
   wiki?: (query: string, signal: AbortSignal) => Promise<Link[]>
   rank?: (context: string) => Promise<string>
+  exclude?: (link: Link) => boolean
   progress?: (message: string) => void
 }
 function selected(raw: string, links: Link[]) {
@@ -111,10 +112,11 @@ function selected(raw: string, links: Link[]) {
 
 export async function findMaterials(course: string, unit: Unit, channel: Channel, current: Link[], mode: Mode,
   signal: AbortSignal, services: Services, term = initialTerm(unit)): Promise<{batch?: Batch; message: string}> {
-  const valid = current.filter(x => relevant(unit,x))
+  const allowed = (link: Link) => !services.exclude?.(link)
+  const valid = current.filter(x => allowed(x) && relevant(unit,x))
   const keep = mode === 'append' ? valid : []
   const seen = history(unit.recommendations?.[channel]?.seen ?? [], valid)
-  const available = (links: Link[]) => uniqueLinks(links, [...seen])
+  const available = (links: Link[]) => uniqueLinks(links.filter(allowed), [...seen])
   const limit = Math.min(5, maxLinks - keep.length)
   if (limit <= 0) return {message:'当前资料已满，可以换一批。'}
   const base = publicTerm(term)
@@ -136,7 +138,7 @@ export async function findMaterials(course: string, unit: Unit, channel: Channel
       try {
         const rows = await services.search(query,video)
         for (const row of rows) {
-          if (!score(base,row.title) || !relevant(unit,row)) continue
+          if (!allowed(row) || !score(base,row.title) || !relevant(unit,row)) continue
           if (video && !/^https:\/\/www\.bilibili\.com\/video\/BV[\w]{10}\/?$/.test(row.url)) continue
           if (!video && /(^|\.)bilibili\.com$/.test(new URL(row.url).hostname)) continue
           const bucket = video ? videos : web

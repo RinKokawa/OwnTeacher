@@ -28,6 +28,14 @@ fn allowed(url: &Url, bili: bool) -> bool {
 }
 
 #[derive(serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+enum Rating {
+    Helpful,
+    Skip,
+    Clear,
+}
+
+#[derive(serde::Deserialize, serde::Serialize)]
 pub struct Sample {
     position: f64,
     duration: f64,
@@ -36,11 +44,13 @@ pub struct Sample {
     part: u32,
     timestamp: f64,
     completed: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    rating: Option<Rating>,
     #[serde(skip_serializing)]
     leave: bool,
 }
 
-// Only send typed measurements to the invoking classroom. The remote page
+// Only send typed measurements and ratings to the invoking classroom. The remote page
 // has neither the classroom key nor a command for writing course data.
 fn track(app: AppHandle, label: String, progress: tauri::ipc::Channel<Sample>) {
     tauri::async_runtime::spawn(async move {

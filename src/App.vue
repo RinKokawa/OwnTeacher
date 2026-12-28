@@ -11,6 +11,7 @@ import {
   CheckCheck,
   Trash2,
   PenLine,
+  ContactRound,
   RotateCcw,
 } from 'lucide-vue-next'
 import { useWorkspace } from './workspace'
@@ -18,6 +19,7 @@ import TitleBar from './components/TitleBar.vue'
 import Setup from './components/Setup.vue'
 import Planner from './components/Planner.vue'
 import Study from './components/Study.vue'
+import LearnerProfile from './components/LearnerProfile.vue'
 import type { Lesson } from './model'
 import { desktop } from './api'
 import UpdateCheck from './components/UpdateCheck.vue'
@@ -43,6 +45,7 @@ const headings: Record<string, string> = {
   search: '搜索课程',
   stars: '我的收藏',
   rename: '重命名课程',
+  profile: '学习档案',
 }
 const results = computed(() =>
   w.sorted.filter((item) => {
@@ -92,7 +95,7 @@ function show(name: string, item?: Lesson, source?: MouseEvent) {
     const y = source.type === 'contextmenu' ? source.clientY : box.bottom
     actionPosition.value = {
       left: Math.max(8, Math.min(x, window.innerWidth - 192)) + 'px',
-      top: Math.max(55, Math.min(y, window.innerHeight - 100)) + 'px',
+      top: Math.max(55, Math.min(y, window.innerHeight - 128)) + 'px',
     }
   }
   modal.value = name
@@ -100,7 +103,7 @@ function show(name: string, item?: Lesson, source?: MouseEvent) {
   nextTick(() =>
     document
       .querySelector<HTMLElement>(
-        '.start-review, .dialog input, .course-actions button, .cancel-delete, .restore-course',
+        '.start-review, .dialog input, .dialog .profile textarea, .course-actions button, .cancel-delete, .restore-course',
       )
       ?.focus(),
   )
@@ -224,6 +227,9 @@ onUnmounted(() => window.removeEventListener('keydown', shortcuts))
       @contextmenu.prevent="dismiss"
     >
       <div class="course-actions" :style="actionPosition" role="menu" aria-label="课程操作">
+        <button role="menuitem" @click="show('profile', target)">
+          <ContactRound :size="15" />学习档案
+        </button>
         <button role="menuitem" @click="show('rename', target)">
           <PenLine :size="15" />重命名
         </button>
@@ -240,7 +246,8 @@ onUnmounted(() => window.removeEventListener('keydown', shortcuts))
             <X :size="18" />
           </button>
         </div>
-        <template v-if="modal === 'review'">
+        <LearnerProfile v-if="modal === 'profile' && target" :key="target.id" :course="target" :w="w" open />
+        <template v-else-if="modal === 'review'">
           <div class="review-reminder">
             <img src="/reading.svg" alt="" width="112" />
             <div>

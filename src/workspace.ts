@@ -1,8 +1,10 @@
 import { computed, reactive, ref } from 'vue'
-import { learnerContext, parseInterview, profileOf, type Interview } from './adaptive'
+import { learnerContext, parseDirection, profileOf, type Interview } from './adaptive'
 import * as api from './api'
-import { schedule, nextTopic, record, recordFormula } from './schedule'
+import { schedule, nextTopic, record, recordPractice, markMastered, restoreReview } from './schedule'
 import { matchesFormula, teachesLatex, upgradeExercises } from './latex'
+import { isGitUnit, labFor, tasks } from './gitTasks'
+import type { repository } from './gitLab'
 import type { Review } from './schedule'
 import type { Platform } from './resources'
 import {
@@ -18,7 +20,7 @@ import {
   engines,
 } from './model'
 import { examPlan, examContext, parseExam } from './exam'
-import type { Lesson, Selection, Engine, Outline, StudyTask, Message, Response } from './model'
+import type { Card, Lesson, Selection, Engine, Outline, StudyTask, Message, Response } from './model'
 
 export function useWorkspace() {
   const lessons = ref<Lesson[]>([])
@@ -62,18 +64,33 @@ export function useWorkspace() {
   const draft = ref(newGoal())
   const interview = ref<Interview>([])
   const interviewing = ref(false)
+  const topics = ref<string[]>([])
+  const confirmedGoal = ref('')
+  function chooseTopic(topic: string) {
+    if (!topics.value.includes(topic) || planning.value) return
+    draft.value.goal = topic
+    confirmedGoal.value = topic
+    planError.value = ''
+  }
   const draftProfile = computed(() => profileOf(interview.value))
   function resetInterview() {
+    topics.value = []
+    confirmedGoal.value = ''
     interview.value = []
     planError.value = ''
   }
-  async function beginInterview() {
+  async function checkDirection(wantsInterview: boolean) {
     const goal = draft.value.goal.trim()
     if (!goal || planning.value || !connected.value || screen.value !== 'goal') return
     resetAssessment()
     interviewing.value = planning.value = true
     try {
-      interview.value = parseInterview(await api.ask({ ...selection.value, goal, id: draftId.value, task: 'interview' }))
+      const raw = await api.ask({ ...selection.value, goal, id: draftId.value, task: wantsInterview ? 'interview' : 'explore' })
+      const result = parseDirection(raw, wantsInterview)
+      topics.value = result.topics
+      interview.value = result.questions
+      confirmedGoal.value = topics.value.length ? '' : goal
+      return !topics.value.length
     } catch (e) {
       planError.value = String(e)
     } finally {
@@ -153,21 +170,26 @@ export function useWorkspace() {
     const item = course.value!
     const learn = item.units[index]?.learning
     if (learn?.phase !== 'done') return false
-    const offset = learn.cards.findIndex(card => card.formula && !card.formula.last)
+    const offset = learn.cards.findIndex(card => card.formula && !card.formula.last && card.memory?.masteredAt == null)
     if (offset < 0) return false
     review.value = { id: item.id, unit: index, offset, rotation: 0, answered: false, catchUp: true }
     return true
   }
-  function respond(choice: number | string) {
+  function respond(choice: number | string | ReturnType<typeof repository>) {
     const learn = unit.value?.learning
     if (!learn) return
     const current = review.value
     if (current ? current.answered : learn.phase !== 'quiz') return
     const card = learn.cards[current?.offset ?? learn.cursor]
     refreshClock()
-    if (card.formula) {
+    const lab = labFor(course.value!, unit.value!, card)
+    if (lab) {
+      if (typeof choice !== 'object' || !tasks[lab].done(choice)) return
+      card.memory = recordPractice(card, !card.gitAssisted, now.value)
+      delete card.gitAssisted
+    } else if (card.formula) {
       if (typeof choice !== 'string' || !matchesFormula(choice, card.formula.target)) return
-      card.memory = recordFormula(card, !card.formula.assisted, now.value)
+      card.memory = recordPractice(card, !card.formula.assisted, now.value)
       card.formula.last = choice
       delete card.formula.assisted
     } else {
@@ -177,6 +199,26 @@ export function useWorkspace() {
     if (current) current.answered = true
     else learn.phase = 'feedback'
     void commit(course.value!)
+  }
+  function slash() {
+    const item = course.value
+    const learn = unit.value?.learning
+    const current = review.value
+    if (!item || !learn || !current || current.catchUp) return
+    const card = learn.cards[current.offset]
+    if (!card || card.memory?.masteredAt != null) return
+    refreshClock()
+    markMastered(card, true, now.value)
+    current.answered = true
+    void commit(item)
+    advance()
+    toast('已斩 · 可在课程「···」→「学习档案」中恢复')
+  }
+  function restore(item: Lesson, card: Card) {
+    restoreReview(card)
+    refreshClock()
+    void commit(item)
+    toast('已恢复本题的复习安排')
   }
   function advance() {
     const item = course.value!
@@ -338,6 +380,7 @@ export function useWorkspace() {
   async function beginAssessment() {
     const goal = draft.value.goal.trim()
     if (!goal || planning.value || !connected.value || screen.value !== 'goal') return
+    if (goal !== confirmedGoal.value && (topics.value.length || !(await checkDirection(false)))) return
     resetAssessment()
     planning.value = true
     try {
@@ -508,11 +551,13 @@ export function useWorkspace() {
         item.messages.push({ role: 'user', text: question.trim(), unit: index })
       if (!(await commit(item))) throw Error('未能保存课程，已暂停请求。')
       const handwriting = task === 'teach' && teachesLatex(item, item.units[index])
-      const raw = await api.ask({ ...agent, id, task, unit: index, handwriting, page: reading?.page,
+      const git = task === 'teach' && !handwriting && isGitUnit(item, item.units[index])
+      const exercise = git ? 'git' : handwriting ? 'formula' : 'choice'
+      const raw = await api.ask({ ...agent, id, task, unit: index, exercise, page: reading?.page,
         drill: source ? item.messages.indexOf(source) : undefined, context: learnerContext(item.profile, item) })
       if (task === 'teach') {
         const unit = item.units[index]
-        unit.learning = parseCards(raw, !!unit.body, handwriting)
+        unit.learning = parseCards(raw, !!unit.body, handwriting, git)
         if (!unit.body)
           unit.body = unit.learning.cards
             .map((card) => '## ' + card.title + '\n\n' + card.body)
@@ -570,6 +615,8 @@ export function useWorkspace() {
     reviewCard,
     resumeDay,
     next,
+    slash,
+    restore,
     advance,
     currentId,
     chapter,
@@ -609,7 +656,10 @@ export function useWorkspace() {
     newCourse,
     interview,
     interviewing,
-    beginInterview,
+    topics,
+    confirmedGoal,
+    chooseTopic,
+    beginInterview: () => checkDirection(true),
     resetInterview,
     beginAssessment,
     responses,

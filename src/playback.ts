@@ -1,4 +1,15 @@
+export type Rating = 'helpful' | 'skip' | 'clear'
+
+export function ratingKey(value: string) {
+  const url = new URL(value)
+  if (url.hostname === 'www.bilibili.com')
+    return 'bili:' + url.pathname.split('/')[2] + ':' + (Number(url.searchParams.get('p')) || 1)
+  if (url.hostname === 'www.youtube.com') return 'youtube:' + url.searchParams.get('v')
+  return value
+}
+
 export type Sample = {
+  rating?: Rating
   position: number
   duration: number
   rate: number

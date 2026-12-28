@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { findMaterials, initialTerm, libraryLinks, publicTerm, refine } from '../src/materials.ts'
+import { ratingKey } from '../src/playback.ts'
 import { recommended } from '../src/discovery.ts'
 
 const course = '高级软件架构师核心容错与权衡实战'
@@ -8,6 +9,19 @@ const unit = {title:'识别级联故障与服务雪崩根因',keyword:'软件架
 const video = {title:'微服务 Sentinel 熔断降级',kind:'哔哩哔哩',url:'https://www.bilibili.com/video/BV1br4y1v7Tz/'}
 const article = {title:'微服务雪崩问题剖析 Sentinel',kind:'网页',url:'https://example.org/cascade'}
 const signal = new AbortController().signal
+
+test('不合适的分集不保留、不参与助教筛选，也不影响其他分集', async () => {
+  const key = ratingKey(video.url + '?p=1')
+  assert.notEqual(key, ratingKey(video.url + '?p=2'))
+  let candidates
+  const {batch} = await findMaterials(course,unit,'bili',[video],'append',signal,{
+    exclude: link => ratingKey(link.url) === key,
+    search: async (_,v) => v ? [video] : [article],
+    rank: async data => { candidates = data; return '{"picks":[{"id":1}]}' },
+  })
+  assert.doesNotMatch(candidates, /熔断降级/)
+  assert.ok(batch.links.every(link => link.url !== video.url))
+})
 
 test('Library matches the course and separates official exam references from general learning', () => {
   const rows = libraryLinks(course,unit)

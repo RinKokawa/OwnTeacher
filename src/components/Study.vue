@@ -55,6 +55,7 @@ function openCourse(item: Lesson) {
   else w.select(item)
 }
 const u = computed(() => w.unit!)
+const practicing = computed(() => !!w.review || u.value.learning?.phase === 'quiz' || u.value.learning?.phase === 'feedback')
 const pending = computed(() => w.pending[c.value.id])
 const failure = computed(() => w.failures[w.unitKey])
 const messages = computed(() => c.value.messages.filter((m) => m.unit === w.chapter))
@@ -225,15 +226,15 @@ function write(e: Event) {
     <main v-show="!w.overview" class="viewer" ref="viewer">
       <article>
         <Learning :w="w" @coach="modes[w.unitKey] = false; $emit('coach')" @settings="$emit('show', 'settings')" @top="viewer?.scrollTo(0, 0)" />
-        <div v-if="files.length" class="experiments">
+        <div v-if="!practicing && files.length" class="experiments">
           <h3>交互实验</h3>
           <button class="outline" v-for="(m, i) in files" :key="i" @click="view(m.html!)">
             <FlaskConical :size="16" />实验 {{ i + 1 }}<ArrowUpRight :size="14" />
           </button>
         </div>
-        <div class="article-tools">
+        <div v-if="!practicing" class="article-tools">
           <button
-            v-if="u.body && !w.review && u.learning?.phase !== 'quiz'"
+            v-if="u.body"
             @click="w.collect('## ' + u.title + '\n\n' + u.body)"
           >
             <NotebookPen :size="15" />整节保存到笔记
@@ -242,7 +243,7 @@ function write(e: Event) {
             <FileCode2 :size="15" />导入 HTML
           </button>
         </div>
-        <footer class="article-footer">
+        <footer v-if="!practicing" class="article-footer">
           <button class="outline" v-if="w.chapter > 0" @click="goto(w.chapter - 1)">上一节</button>
           <span />
           <button

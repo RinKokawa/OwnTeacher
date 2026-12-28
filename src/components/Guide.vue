@@ -12,10 +12,10 @@ import {
   Undo2,
   LoaderCircle,
 } from 'lucide-vue-next'
-import { desktop, openResource, openMaterial, playVideo, videoProgress, searchMaterials } from '../api'
+import { desktop, openResource, openMaterial, playVideo, videoProgress, videoRatings, rateVideo, searchMaterials } from '../api'
 import { findMaterials, initialTerm, libraryVersion } from '../materials'
 import type { Link } from '../resources'
-import { progressLabel } from '../playback'
+import { progressLabel, ratingKey } from '../playback'
 import { readWithTools } from '../reader'
 import VideoRing from './VideoRing.vue'
 import { autoPlatform, searchShortcuts, type Platform } from '../resources'
@@ -25,12 +25,15 @@ const { w } = defineProps<{ w: Workspace }>()
 const automatic = autoPlatform(Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.language)
 const channel = computed(() => (w.platform === 'auto' ? automatic : w.platform))
 const saved = computed(() => w.unit?.recommendations?.[channel.value])
-const links = computed(() => recommended(w.course!.title, w.unit!, channel.value))
+const ratings = computed(() => videoRatings(w.unitKey))
+const hidden = computed(() => Object.entries(ratings.value).filter(([, entry]) => entry.rating === 'skip'))
+const excluded = (link: Link) => ratings.value[ratingKey(link.url)]?.rating === 'skip'
+const links = computed(() => recommended(w.course!.title, w.unit!, channel.value).filter(link => !excluded(link)))
 const references = computed(() => links.value.map(link => {
   const video = link.kind === '哔哩哔哩' || link.kind === 'YouTube'
   const progress = video ? videoProgress(w.unitKey, link.url) : undefined
   const hint = progress ? (progress.complete ? '已看完' : '内置播放') + ' · ' + progressLabel(progress) : ''
-  return { ...link, video, progress, hint: hint || (video ? '内置播放' : '在阅读窗口打开 · ' + link.url) }
+  return { ...link, video, progress, helpful: ratings.value[ratingKey(link.url)]?.rating === 'helpful', hint: hint || (video ? '内置播放' : '在阅读窗口打开 · ' + link.url) }
 }))
 const shortcuts = computed(() => searchShortcuts(w.course!.title, w.unit!, channel.value))
 const busy = ref<Mode | null>(null)
@@ -71,7 +74,7 @@ async function find(mode: Mode) {
     const index = w.chapter
     const result = desktop
       ? await findMaterials(item.title, unit, selected, links.value, mode, job.signal, {
-          search: searchMaterials, wiki: lookup,
+          search: searchMaterials, wiki: lookup, exclude: excluded,
           rank: assist.value && w.connected
             ? context => w.rankMaterials(item.id, index, context, job.signal)
             : undefined,
@@ -114,7 +117,7 @@ async function confirmVisit(browser = false) {
 }
 async function visit(url: string, video?: boolean) {
   try {
-    if (video) await playVideo(url, w.unitKey)
+    if (video) await playVideo(url, w.unitKey, links.value.find(link => link.url === url)?.title || url)
     else if (video === false) await readWithTools(w, url)
     else await openResource(url)
   } catch (e) {
@@ -183,10 +186,9 @@ async function visit(url: string, video?: boolean) {
       <p>点击查找后，向 360 搜索{{ channel === 'bili' ? '、B 站' : '' }}发送关键词及其变体，必要时查询维基百科。使用本地 Library {{ libraryVersion }} 索引。筛选时助教仅收到课程及本节目标、水平、候选标题和来源，不读取正文。</p>
       <p v-if="saved?.queries?.length">上次检索：{{ saved.queries.join(' → ') }}</p>
     </details>
+    <template v-for="link in references" :key="w.unitKey + link.url">
     <button
       class="reference"
-      v-for="link in references"
-      :key="w.unitKey + link.url"
       :title="link.hint"
       @click="visitLink(link)"
     >
@@ -198,6 +200,20 @@ async function visit(url: string, video?: boolean) {
       >
       <PanelRightOpen v-if="!link.video" :size="15" />
     </button>
+    <div v-if="link.video" class="video-rating">
+      <button :aria-pressed="link.helpful" @click="rateVideo(w.unitKey, ratingKey(link.url), link.helpful ? 'clear' : 'helpful', link.title)">
+        {{ link.helpful ? '✓ 有帮助' : '有帮助' }}
+      </button>
+      <button title="本节不再推荐这集" @click="rateVideo(w.unitKey, ratingKey(link.url), 'skip', link.title)">不合适</button>
+    </div>
+    </template>
+    <details v-if="hidden.length" class="material-options">
+      <summary>本节不再推荐的视频（{{ hidden.length }}）</summary>
+      <div v-for="[key, entry] in hidden" :key="key">
+        {{ entry.title }}
+        <button class="mini" @click="rateVideo(w.unitKey, key, 'clear', entry.title)">撤销</button>
+      </div>
+    </details>
     <p v-if="busy || status" class="guide-status" role="status">
       {{ status || '正在查找本节资料…' }}
       <button v-if="busy" class="mini" @click="cancel">停止</button>
@@ -232,6 +248,9 @@ async function visit(url: string, video?: boolean) {
 .material-options input:not([type]) { flex: 1; border: 1px solid var(--border); border-radius: 7px; padding: 6px; color: var(--ink); }
 .material-reason { display: block; }
 .reference small { white-space: normal; }
+.video-rating { display: flex; gap: 12px; margin: 0 0 8px 30px; }
+.video-rating button { font-size: 12px; color: var(--dim); padding: 4px; }
+.video-rating button:hover, .video-rating button[aria-pressed=true] { color: var(--text); text-decoration: underline; }
 .material-dialog { color: var(--text); background: var(--canvas); width: min(480px,90vw); padding: 24px; border-radius: 14px; border: 1px solid var(--rule); overflow-wrap:anywhere; }
 .material-dialog::backdrop { background:var(--veil); }
 .material-dialog p { margin: 16px 0; color: var(--secondary); }

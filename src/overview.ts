@@ -14,7 +14,7 @@ export function weekActivity(daily: Daily, now: number) {
     entries: [] as Review[],
   }))
   const buckets = new Map(days.map((day) => [day.date, day.entries]))
-  for (const entry of [...daily.due, ...daily.upcoming]) {
+  for (const entry of [...daily.due, ...daily.upcoming, ...(daily.mastered ?? [])]) {
     const first = entry.memory.first
     if (first >= days[0].date && first <= now) buckets.get(midnight(first))?.push(entry)
   }

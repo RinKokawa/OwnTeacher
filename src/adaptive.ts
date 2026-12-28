@@ -3,6 +3,33 @@ import type { Card, Lesson, Memory } from './model'
 export type Interview = { question: string; answer: string }[]
 export type Profile = { version: 1; interview: Interview; preference: string }
 
+const generalTopics = [
+  '心理学：为什么越想忘记一件事，反而记得越清楚？',
+  '物理学：如果地球突然停止自转，会发生什么？',
+  '经济学：为什么有些商家宁愿销毁商品也不愿降价？',
+  '生物学：为什么人换完牙后通常不能再长出新牙？',
+  '计算机科学：计算机怎样用 0 和 1 表示一张照片？',
+  '哲学：如果复制出一个拥有你全部记忆的人，那个人还是你吗？',
+]
+
+export function parseDirection(raw: string, interview: boolean): { topics: string[]; questions: Interview } {
+  const error = Error('助教没有给出有效的学习方向，请重试。')
+  let result
+  try {
+    result = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1))
+  } catch { throw error }
+  if (result?.general === true) return { topics: [...generalTopics], questions: [] }
+  if (Array.isArray(result?.topics)) {
+    const topics: string[] = result.topics.map((t: unknown) => typeof t === 'string' ? t.trim() : '')
+    if (topics.length < 4 || topics.length > 6 || new Set(topics).size !== topics.length ||
+        topics.some(t => !t || t.length > 120)) throw error
+    return { topics, questions: [] }
+  }
+  if (interview) return { topics: [], questions: parseInterview(raw) }
+  if (result?.ready !== true || result.topics != null || result.questions != null) throw error
+  return { topics: [], questions: [] }
+}
+
 export function parseInterview(raw: string): Interview {
   const error = Error('访谈问题不完整，请重试或直接开始小测。')
   let questions: unknown
@@ -25,6 +52,7 @@ export function profileOf(answers: Interview): Profile {
 
 export function mastery(memory?: Memory) {
   if (!memory) return '未练习'
+  if (memory.masteredAt != null) return '完全掌握'
   if (!memory.streak) return '薄弱'
   return memory.streak >= 3 ? '已掌握' : '待巩固'
 }
@@ -45,7 +73,7 @@ export function skills(course: Lesson) {
 }
 
 export function learnerContext(profile?: Profile, course?: Lesson) {
-  const points = course ? skills(course).filter(s => s.card.memory)
+  const points = course ? skills(course).filter(s => s.card.memory && s.card.memory.masteredAt == null)
     .sort((a, b) => (a.card.memory!.streak - b.card.memory!.streak) || b.card.memory!.last - a.card.memory!.last)
     .slice(0, 8).map(({ card, state, mistake }) =>
       `${card.title}：${state}，连对${card.memory!.streak}次，累计错${card.memory!.errors}次${mistake ? '，易误选：' + mistake.slice(0, 60) : ''}`) : []

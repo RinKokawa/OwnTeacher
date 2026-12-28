@@ -47,7 +47,9 @@ test('允许手动回到原视频重新检查登录，拒绝跳到其他站点',
 })
 
 async function player(url, positions, result = { code: 0, data: { isLogin: true } }) {
-  let tick, dialog, destination
+  let tick, poll, dialog, destination
+  let now = 0
+  const attributes = new Set()
   const events = {}
   class HTMLMediaElement {
     duration = 120
@@ -62,11 +64,18 @@ async function player(url, positions, result = { code: 0, data: { isLogin: true 
   const location = new URL(url)
   location.assign = target => { destination = target }
   runInNewContext(script, {
-    window, URL, URLSearchParams, location, HTMLMediaElement, DOMException, AbortSignal, performance,
+    window, URL, URLSearchParams, location, HTMLMediaElement, DOMException, AbortSignal,
+    performance: { timeOrigin: 10000, now: () => now },
     history: { pushState() {}, replaceState() {} },
     fetch: async () => ({ json: async () => result }),
-    setInterval(callback, delay) { if (delay === 1000) tick = callback },
+    setInterval(callback, delay) {
+      if (delay === 1000) tick = callback
+      if (delay === 100) poll = callback
+    },
     document: {
+      documentElement: {
+        toggleAttribute(name, enabled) { enabled ? attributes.add(name) : attributes.delete(name) },
+      },
       head: { append() {} },
       body: { append(node) { dialog = node } },
       createElement: () => ({
@@ -86,7 +95,9 @@ async function player(url, positions, result = { code: 0, data: { isLogin: true 
   await assert.rejects(media.play(), { name: 'NotAllowedError' })
   await new Promise(resolve => setImmediate(resolve))
   tick()
-  return { media, tick, get dialog() { return dialog }, events, sample: window.__otPlayback, destination: () => destination }
+  return { media, tick, advance(ms) { now += ms; poll() },
+    get idle() { return attributes.has('data-ot-idle') },
+    get dialog() { return dialog }, events, sample: window.__otPlayback, destination: () => destination }
 }
 
 test('未登录禁止试看和写入进度，告知本机保存，登录后返回原分集', async () => {
@@ -105,6 +116,33 @@ test('未登录禁止试看和写入进度，告知本机保存，登录后返�
   actions.children[1].onclick()
   assert.equal(page.destination().hostname, 'passport.bilibili.com')
   assert.equal(page.destination().searchParams.get('gourl'), url)
+})
+
+test('B 站播放时静止两秒隐藏，移动、暂停和片尾立即恢复，不接管 YouTube', async () => {
+  const page = await player('https://www.bilibili.com/video/BV1yb41187WA/', new Map())
+  page.advance(1900)
+  assert.equal(page.idle, false)
+  page.events.pointermove()
+  page.advance(100)
+  assert.equal(page.idle, false)
+  page.advance(1900)
+  assert.equal(page.idle, true)
+  page.events.pointermove()
+  assert.equal(page.idle, false)
+  page.advance(2000)
+  page.media.pause()
+  page.events.pause({ target: page.media })
+  assert.equal(page.idle, false)
+  page.advance(3000)
+  assert.equal(page.idle, false)
+  await page.media.play()
+  page.advance(2000)
+  assert.equal(page.idle, true)
+  page.events.ended({ target: page.media, stopImmediatePropagation() {} })
+  assert.equal(page.idle, false)
+  const yt = await player('https://www.youtube.com/watch?v=GUymRdqBglo', new Map())
+  yt.advance(3000)
+  assert.equal(yt.idle, false)
 })
 
 test('登录状态未知时不播放，提供重试', async () => {
@@ -141,14 +179,25 @@ test('片尾拦截连播，重播与返回学习都保留原分集完成标记',
   }
   end()
   await assert.rejects(page.media.play())
+  const [helpful, skip] = page.dialog.children[3].children
+  skip.onclick()
+  assert.equal(page.sample().rating, 'skip')
+  assert.equal(page.sample().rating, undefined)
+  skip.onclick()
+  assert.equal(page.sample().rating, 'clear')
+  helpful.onclick()
   assert.match(page.dialog.children[0].src, /^data:image\/svg\+xml/)
   page.dialog.children.find(node => node.textContent === '再看一遍').onclick()
   assert.equal(page.media.paused, false)
+  assert.equal(page.sample().rating, 'helpful')
   assert.equal(page.sample().position, 0)
   assert.equal(page.sample().completed, true)
   end()
   page.dialog.children.find(node => node.textContent === '返回学习').onclick()
-  assert.equal(page.sample().leave, true)
+  page.dialog.children[3].children[1].onclick()
+  const last = page.sample()
+  assert.equal(last.leave, true)
+  assert.equal(last.rating, 'skip')
 })
 
 test('YouTube 续播按视频 ID 区分，与自动播放参数无关', async () => {

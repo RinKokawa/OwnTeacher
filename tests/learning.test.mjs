@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { diagnostic, parseQuestions, parseCards, completed } from '../src/model.ts'
-import { schedule, nextTopic, record, reviewProgress } from '../src/schedule.ts'
+import { mastery, suggestion } from '../src/adaptive.ts'
+import { markMastered, restoreReview, schedule, nextTopic, record, reviewProgress } from '../src/schedule.ts'
 import { resources, autoPlatform, searchShortcuts } from '../src/resources.ts'
 const questions = Array.from({ length: 6 }, (_, i) =>
   i === 4
@@ -93,6 +94,30 @@ test('review backlog covers all courses, starts with trouble spots and reduces n
   b.progress = [0]
   assert.equal(nextTopic([a, b], b).unit, 1)
 })
+test('manual mastery persists, keeps answers intact and only retires the chosen card', () => {
+  const now = new Date(2026, 5, 15, 12).getTime()
+  const course = { id: 'a', units: [{ learning: pack() }] }
+  const [one, two, fresh] = course.units[0].learning.cards
+  one.memory = record(one, 0, now - 2000000)
+  one.memory = record(one, 0, now - 1000000)
+  two.memory = record(two, 1, now - 86400000)
+  const old = { ...one.memory }
+  markMastered(one, true, now)
+  markMastered(fresh, false, now)
+  assert.equal(fresh.memory.attempts, 0)
+  const copy = JSON.parse(JSON.stringify(course))
+  const queue = schedule([copy], now)
+  assert.equal(mastery(copy.units[0].learning.cards[0].memory), '完全掌握')
+  assert.equal(suggestion(copy), undefined)
+  assert.deepEqual(queue.due.map(x => x.offset), [1])
+  assert.equal(queue.upcoming.length + queue.weak.length, 0)
+  assert.deepEqual(reviewProgress(queue, 'a', now), {done:1,total:2,left:1,courseDone:1,courseLeft:1})
+  assert.equal(schedule([copy], now + 365 * 86400000).due.length, 1)
+  restoreReview(one)
+  assert.deepEqual(one.memory, old)
+  assert.equal(schedule([course], now).due.length, 2)
+})
+
 test('review progress survives reload, excludes first attempts and counts repeat due cards only once', () => {
   const now = new Date(2026, 5, 15, 12).getTime()
   const day = 86400000

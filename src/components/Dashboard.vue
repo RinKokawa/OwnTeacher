@@ -153,7 +153,7 @@ function selectDay(date: number) {
           </div>
           <div class="dash-summary">
             <span
-              >今天已学 <b>{{ w.daily.learned }}</b> 段</span
+              >今天已学 <b>{{ w.daily.learned }}</b> / {{ w.daily.quota }} 段</span
             >
             <span v-if="w.next && w.daily.remaining">建议再学 {{ w.daily.remaining }} 段</span>
             <span v-else class="goal-met"
@@ -228,6 +228,9 @@ function selectDay(date: number) {
                 w.daily.due.length ? '待复习 ' + w.daily.due.length + ' 题' : '暂无到期题目'
               }}</span>
             </div>
+            <p v-if="w.daily.weak.length" class="helper">
+              需要巩固 · {{ w.daily.weak.slice(0, 3).map(entry => entry.card.title).join('、') }}
+            </p>
             <div v-if="!groups.length" class="dash-empty">
               <RotateCcw :size="16" />完成随堂练习后，这里会显示下次复习时间。
             </div>

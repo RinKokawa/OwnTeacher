@@ -1,15 +1,13 @@
 <script setup lang="ts">
 import { inlineMarkdown } from '../render'
+import { playSlash } from '../slash'
 import { computed, watch, nextTick, ref, onMounted, onUnmounted } from 'vue'
 import {
   ArrowLeft,
   ArrowRight,
   Clock3,
-  CalendarDays,
-  ContactRound,
   Check,
   CheckCircle2,
-  ChevronDown,
   LoaderCircle,
   BookOpen,
   RotateCcw,
@@ -23,6 +21,8 @@ import Guide from './Guide.vue'
 import CourseExam from './CourseExam.vue'
 import { nextChapter } from '../exam'
 import FormulaPractice from './FormulaPractice.vue'
+import GitPractice from './GitPractice.vue'
+import { isGitUnit, labFor, tasks } from '../gitTasks'
 import { normalizeFunctionGroups, teachesLatex, typeset } from '../latex'
 import LearnerProfile from './LearnerProfile.vue'
 const { w } = defineProps<{ w: Workspace }>()
@@ -33,11 +33,18 @@ const pending = computed(() => w.pending[c.value.id])
 const failure = computed(() => w.failures[w.unitKey])
 const learn = computed(() => u.value.learning)
 const card = computed(() => w.reviewCard ?? learn.value?.cards[learn.value.cursor])
+const git = computed(() => card.value && labFor(c.value, u.value, card.value))
+const gitFeedback = computed(() => git.value && card.value?.memory?.choice === null)
+function gitHint() {
+  if (!card.value) return
+  card.value.gitAssisted = true
+  void w.commit(c.value)
+}
 const progress = computed(() => {
   if (!w.review) return null
   if (!w.review.catchUp) return reviewProgress(w.daily, c.value.id, w.now)
   const tasks = learn.value?.cards.filter(x => x.formula) ?? []
-  const done = tasks.filter(x => x.formula?.last).length
+  const done = tasks.filter(x => x.formula?.last || x.memory?.masteredAt != null).length
   return { done, total: tasks.length, left: tasks.length - done, courseDone: done, courseLeft: tasks.length - done }
 })
 const phase = computed(() =>
@@ -49,12 +56,16 @@ const order = computed(
 const feedback = computed(() => phase.value === 'feedback')
 const isLast = computed(() => learn.value && learn.value.cursor === learn.value.cards.length - 1)
 const rereading = ref(false)
+function slash(event: MouseEvent) {
+  if (event.detail > 1) return
+  // Vue patches the DOM on the next tick, so the outgoing question is still visible.
+  w.slash()
+  playSlash(event.currentTarget as HTMLElement)
+}
 function toggleReading() {
   rereading.value = !rereading.value
   nextTick(() => emit('top'))
 }
-const agenda = ref(false)
-const profileOpen = ref(false)
 const explanation = ref<HTMLElement>()
 const nextUnit = computed(() => nextChapter(c.value, w.chapter))
 const completedCourse = computed(() => !w.review && phase.value === 'done' &&
@@ -65,7 +76,7 @@ const backlog = computed(() => {
   const index = phase.value === 'done' ? w.chapter : w.chapter - 1
   const previous = c.value.units[index]?.learning
   if (previous?.phase !== 'done') return null
-  const count = previous.cards.filter(x => x.formula && !x.formula.last).length
+  const count = previous.cards.filter(x => x.formula && !x.formula.last && x.memory?.masteredAt == null).length
   return count ? { index, count } : null
 })
 function assist() {
@@ -76,7 +87,7 @@ function assist() {
   }
 }
 const nextLabel = computed(() => {
-  if (w.review?.catchUp) return learn.value?.cards.some(x => x.formula && !x.formula.last)
+  if (w.review?.catchUp) return learn.value?.cards.some(x => x.formula && !x.formula.last && x.memory?.masteredAt == null)
     ? '下一道手写' : '完成补练'
   if (w.review) return w.daily.due.length ? '继续复习' : '结束复习'
   if (isLast.value) return c.value.units.every((_, i) => i === w.chapter || c.value.progress.includes(i))
@@ -100,14 +111,8 @@ onUnmounted(() => {
   clearInterval(timer)
   window.removeEventListener('focus', w.refreshClock)
 })
-watch([() => w.unitKey, () => w.overview], () => {
-  profileOpen.value = false
-  agenda.value = false
-})
 watch(viewKey, () => {
   rereading.value = false
-  profileOpen.value = false
-  agenda.value = false
   emit('top')
 })
 watch(feedback, async (yes) => {
@@ -131,61 +136,10 @@ function addMaterial(e: Event) {
   u.value.material = (e.target as HTMLTextAreaElement).value
   void w.commit(c.value)
 }
-function today() {
-  agenda.value = false
-  w.resumeDay()
-}
 </script>
 <template>
   <section class="learning">
-    <div class="study-overview">
-      <button class="day-bar" :aria-expanded="agenda" @click="profileOpen = false; agenda = !agenda">
-        <CalendarDays :size="15" />今日学习
-        <span>{{ w.daily.learned }}{{ w.daily.remaining ? ' / ' + w.daily.quota + ' 段' : ' 段 · 已达标' }}</span>
-        <ChevronDown :class="{ flipped: agenda }" :size="14" />
-      </button>
-      <button v-if="w.daily.due.length && !w.review && !feedback && phase !== 'quiz'" class="review-link" @click="today">
-        <RotateCcw :size="13" />复习 {{ w.daily.due.length }} 题
-      </button>
-      <button v-if="phase !== 'quiz'" class="profile-link" :aria-expanded="profileOpen"
-        @click="agenda = false; profileOpen = !profileOpen">
-        <ContactRound :size="15" />学习档案<ChevronDown :class="{ flipped: profileOpen }" :size="14" />
-      </button>
-    </div>
-    <section v-if="agenda" class="agenda reveal">
-      <strong>{{ w.daily.due.length ? '先复习，再学新内容' : '今日安排' }}</strong>
-      <p v-if="w.daily.weak.length">
-        需要巩固 ·
-        {{
-          w.daily.weak
-            .slice(0, 3)
-            .map((x) => x.card.title)
-            .join('、')
-        }}
-      </p>
-      <p v-if="w.daily.due.length">
-        到期复习 ·
-        {{
-          w.daily.due
-            .slice(0, 3)
-            .map((x) => x.card.title)
-            .join('、')
-        }}
-      </p>
-      <p v-if="w.next && w.next.item.id === c.id">
-        {{ w.daily.remaining ? '建议再学 ' + w.daily.remaining + ' 段' : '今天的新课目标已达到' }} ·
-        接下来是「{{ w.next.title }}」
-      </p>
-      <p v-if="w.daily.upcoming.length">
-        下次复习 · {{ dateLabel(w.daily.upcoming[0].memory.due) }}　{{
-          w.daily.upcoming[0].card.title
-        }}
-      </p>
-      <button class="outline" v-if="!w.review && (w.daily.due.length || w.next?.item.id === c.id)" @click="today">
-        {{ w.daily.due.length ? '开始复习' : '继续学习' }}<ArrowRight :size="14" />
-      </button>
-    </section>
-    <LearnerProfile v-if="phase !== 'quiz'" :key="c.id" :course="c" :w="w" :open="profileOpen" />
+    <LearnerProfile v-if="!w.review && phase !== 'quiz' && !feedback" :key="c.id" :course="c" :w="w" :open="false" />
     <section class="reveal" :key="viewKey">
       <button v-if="backlog && (phase === 'guide' || phase === 'done')" class="outline catch-up"
         @click="w.catchUp(backlog.index)">第 {{ backlog.index + 1 }} 节 · 补做手写（{{ backlog.count }} 题）<ArrowRight :size="14" /></button>
@@ -228,7 +182,7 @@ function today() {
           :disabled="!!pending"
           @click="w.run('teach')"
         >
-          {{ handwriting ? '生成讲义与手写练习' : u.body ? '用原讲义分段学习' : '看完资料，开始分段学习' }}<ArrowRight :size="16" />
+          {{ handwriting ? '生成讲义与手写练习' : isGitUnit(c, u) ? '生成讲义与终端实操' : u.body ? '用原讲义分段学习' : '看完资料，开始分段学习' }}<ArrowRight :size="16" />
         </button>
         <button v-else class="outline study-cta" @click="emit('settings')">
           连接助教，准备练习
@@ -247,8 +201,9 @@ function today() {
             个知识点。下次回来会优先复习到期的题目。
           </p>
           <div v-for="x in learn.cards.filter((x) => x.memory)" :key="x.question" class="recap">
-            <Check v-if="x.memory?.streak" :size="15" /><RotateCcw v-else :size="15" />
-            <span v-html="inlineMarkdown(x.title)" /><small>{{ dateLabel(x.memory!.due) }} 复习</small>
+            <Check v-if="x.memory?.streak || x.memory?.masteredAt != null" :size="15" /><RotateCcw v-else :size="15" />
+            <span v-html="inlineMarkdown(x.title)" /><small v-if="x.memory?.masteredAt != null">已斩 · 完全掌握</small>
+            <small v-else>{{ dateLabel(x.memory!.due) }} 复习</small>
           </div>
           <button class="primary study-cta" v-if="nextUnit >= 0" @click="w.select(c, nextUnit)">
             继续第 {{ nextUnit + 1 }} 节 · {{ c.units[nextUnit].title }}
@@ -259,21 +214,26 @@ function today() {
           </button>
         </template>
         <template v-else>
-          <div class="chapter-label">第 {{ w.chapter + 1 }} / {{ c.units.length }} 节 · <span v-html="inlineMarkdown(u.title)" /></div>
-          <div class="study-meta">
-            <strong v-if="w.review?.catchUp">本节手写补练</strong>
-            <strong v-else-if="w.review"><RotateCcw :size="14" />间隔复习</strong>
-            <strong v-else
-              >{{ phase === 'read' ? '短讲义' : card.formula ? '公式手写' : '随堂练习' }} · {{ learn.cursor + 1 }} /
-              {{ learn.cards.length }}</strong
-            >
-            <span v-if="w.review">本题累计练习 {{ card.memory?.attempts ?? 0 }} 次</span>
-            <div v-else class="track">
-              <i
-                :style="{
-                  width: ((learn.cursor + (feedback ? 1 : 0.5)) / learn.cards.length) * 100 + '%',
-                }"
-              />
+          <div class="study-heading">
+            <button v-if="phase === 'quiz' && !feedback && !rereading" class="mini back-to-reading" @click="toggleReading">
+              <ArrowLeft :size="15" />回看讲义
+            </button>
+            <div class="chapter-label">第 {{ w.chapter + 1 }} / {{ c.units.length }} 节 · <span v-html="inlineMarkdown(u.title)" /></div>
+            <div class="study-meta">
+              <strong v-if="w.review?.catchUp">本节手写补练</strong>
+              <strong v-else-if="w.review"><RotateCcw :size="14" />间隔复习</strong>
+              <strong v-else
+                >{{ phase === 'read' ? '短讲义' : git ? 'Git 终端实操' : card.formula ? '公式手写' : '随堂练习' }} · {{ learn.cursor + 1 }} /
+                {{ learn.cards.length }}</strong
+              >
+              <span v-if="w.review">本题累计练习 {{ card.memory?.attempts ?? 0 }} 次</span>
+              <div v-else class="track">
+                <i
+                  :style="{
+                    width: ((learn.cursor + (feedback ? 1 : 0.5)) / learn.cards.length) * 100 + '%',
+                  }"
+                />
+              </div>
             </div>
           </div>
           <div v-if="progress && w.review" class="review-progress">
@@ -289,9 +249,10 @@ function today() {
               <i :style="{ width: (progress.done / Math.max(1, progress.total)) * 100 + '%' }" />
             </div>
           </div>
-          <button v-if="phase === 'quiz' && !rereading" class="mini" @click="toggleReading">
-            <ArrowLeft :size="15" />回看讲义
-          </button>
+          <div v-if="w.review && !w.review.catchUp && (phase === 'quiz' || feedback) && !rereading" class="question-tools">
+            <button class="slash" title="标为完全掌握，不再复习本题" aria-label="斩，标为完全掌握，不再复习本题"
+              @click="slash">斩</button>
+          </div>
           <template v-if="phase === 'read' || rereading">
             <h1 v-html="inlineMarkdown(card.title)" />
             <div class="prose bite" v-html="markdown(card.body)" />
@@ -300,7 +261,7 @@ function today() {
                 继续练习<ArrowRight :size="16" />
               </button>
               <button v-else class="primary" @click="w.practice">
-                {{ card.formula ? '开始手写' : '看完讲义，立即练习' }}<ArrowRight :size="16" />
+                {{ git ? '进入模拟终端' : card.formula ? '开始手写' : '看完讲义，立即练习' }}<ArrowRight :size="16" />
               </button>
               <button class="mini" @click="w.collect('## ' + card.title + '\n\n' + card.body)">
                 <NotebookPen :size="15" />记下这段
@@ -309,7 +270,9 @@ function today() {
           </template>
           <!-- Keep the exercise mounted so returning to the lesson preserves unsent input. -->
           <div v-if="phase !== 'read'" v-show="!rereading">
-            <template v-if="card.formula && (!feedback || card.memory?.choice === null)">
+            <GitPractice v-if="git && (!feedback || gitFeedback)" :key="git" :task="git" :feedback="feedback"
+              :assisted="card.gitAssisted" @complete="w.respond" @hint="gitHint" />
+            <template v-else-if="card.formula && (!feedback || card.memory?.choice === null)">
               <FormulaPractice v-if="!feedback" :task="card.formula" @answer="w.respond" @assist="assist" />
               <div v-else class="prose">
                 <p>你的写法：<code>{{ card.formula.last }}</code></p>
@@ -344,7 +307,8 @@ function today() {
               class="explanation reveal"
               aria-live="polite"
             >
-              <strong v-if="card.formula && card.memory.choice === null">
+              <strong v-if="gitFeedback">{{ card.memory.streak ? '独立完成实操' : '已完成，稍后再独立练习' }}</strong>
+              <strong v-else-if="card.formula && card.memory.choice === null">
                 {{ card.memory.streak ? '独立手写正确' : '已订正，稍后再独立练习' }}
               </strong>
               <strong v-else
@@ -355,7 +319,7 @@ function today() {
                 }}
                 · 解析</strong
               >
-              <div class="prose" v-html="markdown(card.formula && card.memory.choice === null ? card.formula.explanation : card.explanation)" />
+              <div class="prose" v-html="markdown(git && gitFeedback ? tasks[git].why : card.formula && card.memory.choice === null ? card.formula.explanation : card.explanation)" />
               <div class="memory" aria-label="连续答对后的复习间隔">
                 <span
                   v-for="(interval, i) in [
@@ -391,7 +355,7 @@ function today() {
         <div v-if="card && (feedback || phase === 'read')" class="coaching">
           <template v-if="w.connected">
             <button class="outline" :disabled="!!pending" @click="coach('没听懂，请换个例子解释，指出可能的误区，再提一个前置知识检查问题。')">换个方式讲</button>
-            <button v-if="feedback" class="outline" :disabled="!!pending" @click="coach(card.formula ? '请换一个情境让我手写同类 LaTeX 公式，不要给选项和答案，等我提交源码再点评。' : '请根据这道题换一个情境再出一道类似的题，先不要给答案，等我作答后再评讲：' + card.question)">再出一道类似的题</button>
+            <button v-if="feedback && !git" class="outline" :disabled="!!pending" @click="coach(card.formula ? '请换一个情境让我手写同类 LaTeX 公式，不要给选项和答案，等我提交源码再点评。' : '请根据这道题换一个情境再出一道类似的题，先不要给答案，等我作答后再评讲：' + card.question)">再出一道类似的题</button>
             <details :key="card.question">
               <summary>让我讲给你听</summary>
               <textarea v-model="explanationDraft" maxlength="1500" placeholder="试着用自己的话解释，举个例子…" />
@@ -416,6 +380,28 @@ function today() {
   </section>
 </template>
 <style scoped>
+.study-heading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 16px;
+  margin-bottom: 17px;
+}
+.back-to-reading {
+  grid-row: 1 / 3;
+  align-self: stretch;
+  white-space: nowrap;
+}
+.study-heading > .chapter-label,
+.study-heading > .study-meta { grid-column: 2; }
+.study-heading > .study-meta { margin-bottom: 0; }
+.study-heading:not(:has(.back-to-reading)) { column-gap: 0; }
+.question-tools { display: flex; align-items: center; }
+.slash { margin-left: auto; width: 36px; height: 36px; border-radius: 9px; font-size: 18px; font-weight: 700; color: var(--accent-text); background: var(--highlight); border: 1px solid currentColor; }
+@media (prefers-reduced-motion: no-preference) {
+  .slash { transition: transform 120ms ease-out, color 120ms; }
+  .slash:hover { transform: rotate(-8deg) scale(1.12); color: #e1513b; }
+  .slash:active { transform: scale(.88); }
+}
 .catch-up { margin-bottom: 22px; }
 .coaching { margin: 16px 0; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .coaching details[open] { width: 100%; }

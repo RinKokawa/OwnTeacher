@@ -11,9 +11,10 @@ defineProps<{ name: Engine }>()
     aria-hidden="true"
     class="provider-mark"
   >
+    <!-- https://pi.dev/favicon.svg · 4×4 mark with padding to match other providers -->
     <path
       v-if="name === 'pi'"
-      d="M3 5h26v5h-4v13h4v5h-7v-2h-2V10h-7v13h-2v3H9v2H3v-5h3v-3h2V10H3Z"
+      d="M4 4H22V16H16V10H10V16H16V22H10V28H4ZM22 16H28V28H22Z"
     />
     <g
       v-else-if="name === 'codex'"

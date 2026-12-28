@@ -48,7 +48,7 @@ export function examPlan(course: Lesson) {
     slots.push({ unit, section, focus, type: writing ? 'latex' : 'choice' })
   }
   course.units.forEach((u, i) => add(i, '章节应用', u.objective || u.title))
-  const ranked = points.map(({ card, chapter }) => {
+  const ranked = points.filter(p => p.card.memory?.masteredAt == null).map(({ card, chapter }) => {
     const m = card.memory
     const risk = !m ? 0 : (!m.streak ? 10 : 0) + (m.errors ? 1 : 0) + 4 * m.errors / Math.max(m.attempts, 1) + 1 / (1 + m.streak)
     return { unit: chapter, focus: card.title, risk }
