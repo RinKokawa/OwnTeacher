@@ -431,12 +431,19 @@
   font-size: 15px;
 }
 .dash-entry {
+  width: 100%;
+  text-align: left;
+  border-radius: 6px;
   align-items: baseline;
   gap: 12px;
   font-size: 13px;
   line-height: 1.55;
   padding: 7px 0;
   overflow-wrap: anywhere;
+}
+.dash-entry:hover, .dash-entry:focus-visible {
+  color: var(--accent-text);
+  background: var(--soft);
 }
 .dash-entry span {
   min-width: 0;

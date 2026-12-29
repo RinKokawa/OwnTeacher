@@ -14,7 +14,12 @@ import {
 } from 'lucide-vue-next'
 import type { Workspace } from '../workspace'
 import { reviewGroups, weekActivity } from '../overview'
-import { nextTopic, dateLabel } from '../schedule'
+import { nextTopic, dateLabel, type Review } from '../schedule'
+import PracticeRecap from './PracticeRecap.vue'
+import { inlineMarkdown } from '../render'
+
+// Use the rendered heading for the tooltip when the card clamps long titles.
+const vHeadingTitle = (el: HTMLElement) => { el.title = el.innerText }
 
 const { w } = defineProps<{ w: Workspace }>()
 defineEmits<{ search: [] }>()
@@ -35,6 +40,7 @@ const history = computed(() =>
   week.value.days.find((day) => day.date === selectedDay.value && day.entries.length),
 )
 const expanded = ref('')
+const recap = ref<Review>()
 const courses = computed(() =>
   w.sorted.map((item) => {
     const step = nextTopic([item])
@@ -111,7 +117,7 @@ function selectDay(date: number) {
             <BookOpen v-else :size="16" />
             <span :title="focus.context">{{ focus.context }}</span>
           </div>
-          <h2 :title="focus.title">{{ focus.title }}</h2>
+          <h2 v-heading-title v-html="inlineMarkdown(focus.title)" />
           <p :title="focus.detail">{{ focus.detail }}</p>
           <div class="dash-cta">
             <button class="primary" @click="continueLearning">
@@ -186,9 +192,8 @@ function selectDay(date: number) {
                   ><span>{{ item.title }}</span
                   ><Star v-if="item.favorite" class="fav" fill="currentColor" :size="13"
                 /></strong>
-                <span class="dash-chapter">{{
-                  done ? '已学完全部章节' : '第 ' + (index + 1) + ' 节　' + item.units[index].title
-                }}</span>
+                <span class="dash-chapter" v-if="done">已学完全部章节</span>
+                <span class="dash-chapter" v-else>第 {{ index + 1 }} 节　<span v-html="inlineMarkdown(item.units[index].title)" /></span>
                 <span class="dash-progress">
                   <span class="dash-track"
                     ><i :style="{ width: (item.progress.length / item.units.length) * 100 + '%' }"></i
@@ -209,16 +214,16 @@ function selectDay(date: number) {
               </button>
             </div>
             <div class="dash-details">
-              <div
+              <button
                 v-for="entry in history.entries"
+                type="button" title="回看题目" aria-haspopup="dialog"
+                @click="recap = entry"
                 :key="entry.item.id + '-' + entry.unit + '-' + entry.offset"
                 class="dash-entry"
               >
-                <span
-                  >{{ entry.card.title }}<small>{{ entry.item.title }}</small></span
-                >
+                <span><span v-html="inlineMarkdown(entry.card.title)" /><small>{{ entry.item.title }}</small></span>
                 <time>{{ clock(entry.memory.first) }}</time>
-              </div>
+              </button>
             </div>
           </section>
           <section>
@@ -229,7 +234,10 @@ function selectDay(date: number) {
               }}</span>
             </div>
             <p v-if="w.daily.weak.length" class="helper">
-              需要巩固 · {{ w.daily.weak.slice(0, 3).map(entry => entry.card.title).join('、') }}
+              需要巩固 ·
+              <template v-for="(entry, i) in w.daily.weak.slice(0, 3)" :key="i">
+                {{ i ? '、' : '' }}<span v-html="inlineMarkdown(entry.card.title)" />
+              </template>
             </p>
             <div v-if="!groups.length" class="dash-empty">
               <RotateCcw :size="16" />完成随堂练习后，这里会显示下次复习时间。
@@ -254,22 +262,23 @@ function selectDay(date: number) {
                 <ChevronDown :size="14" />
               </button>
               <div v-if="expanded === group.key" class="dash-details reveal">
-                <div
+                <button
                   v-for="entry in group.entries"
+                  type="button" title="回看题目" aria-haspopup="dialog"
+                  @click="recap = entry"
                   :key="entry.item.id + '-' + entry.unit + '-' + entry.offset"
                   class="dash-entry"
                 >
-                  <span
-                    >{{ entry.card.title }}<small>{{ entry.item.title }}</small></span
-                  >
+                  <span><span v-html="inlineMarkdown(entry.card.title)" /><small>{{ entry.item.title }}</small></span>
                   <time v-if="group.key !== 'due'">{{ clock(entry.memory.due) }}</time>
-                </div>
+                </button>
               </div>
             </div>
           </section>
         </div>
       </div>
     </div>
+    <PracticeRecap v-if="recap" :entry="recap" @close="recap = undefined" />
   </main>
 </template>
 <style scoped src="./dashboard.css"></style>
