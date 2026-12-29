@@ -43,7 +43,7 @@ function gitHint() {
 const progress = computed(() => {
   if (!w.review) return null
   if (!w.review.catchUp) return reviewProgress(w.daily, c.value.id, w.now)
-  const tasks = learn.value?.cards.filter(x => x.formula) ?? []
+  const tasks = learn.value?.cards.filter(x => x.formula && !x.readingOnly) ?? []
   const done = tasks.filter(x => x.formula?.last || x.memory?.masteredAt != null).length
   return { done, total: tasks.length, left: tasks.length - done, courseDone: done, courseLeft: tasks.length - done }
 })
@@ -76,7 +76,7 @@ const backlog = computed(() => {
   const index = phase.value === 'done' ? w.chapter : w.chapter - 1
   const previous = c.value.units[index]?.learning
   if (previous?.phase !== 'done') return null
-  const count = previous.cards.filter(x => x.formula && !x.formula.last && x.memory?.masteredAt == null).length
+  const count = previous.cards.filter(x => !x.readingOnly && x.formula && !x.formula.last && x.memory?.masteredAt == null).length
   return count ? { index, count } : null
 })
 function assist() {
@@ -87,7 +87,7 @@ function assist() {
   }
 }
 const nextLabel = computed(() => {
-  if (w.review?.catchUp) return learn.value?.cards.some(x => x.formula && !x.formula.last && x.memory?.masteredAt == null)
+  if (w.review?.catchUp) return learn.value?.cards.some(x => !x.readingOnly && x.formula && !x.formula.last && x.memory?.masteredAt == null)
     ? '下一道手写' : '完成补练'
   if (w.review) return w.daily.due.length ? '继续复习' : '结束复习'
   if (isLast.value) return c.value.units.every((_, i) => i === w.chapter || c.value.progress.includes(i))
@@ -261,7 +261,7 @@ function addMaterial(e: Event) {
                 继续练习<ArrowRight :size="16" />
               </button>
               <button v-else class="primary" @click="w.practice">
-                {{ git ? '进入模拟终端' : card.formula ? '开始手写' : '看完讲义，立即练习' }}<ArrowRight :size="16" />
+                {{ card.readingOnly ? '已练过同类题，继续学习' : git ? '进入模拟终端' : card.formula ? '开始手写' : '看完讲义，立即练习' }}<ArrowRight :size="16" />
               </button>
               <button class="mini" @click="w.collect('## ' + card.title + '\n\n' + card.body)">
                 <NotebookPen :size="15" />记下这段

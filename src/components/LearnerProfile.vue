@@ -29,7 +29,7 @@ function adjust(accept: boolean) {
       <label>当前时间安排与教学偏好
         <textarea :value="course.profile?.preference" maxlength="300" placeholder="例如：每天 20 分钟，先看例子再讲原理" @input="editPreference" />
       </label>
-      <small>访谈、偏好和最多 8 个知识点的练习摘要会随教学请求发给助教。</small>
+      <small>生成讲义时参考小测题目和答题结果。访谈、偏好和最多 8 个知识点的练习摘要会随教学请求发给助教。</small>
       <p><b>知识点</b> · 连续答对 3 次记为已掌握，答错后转为薄弱。已斩的题不再复习。</p>
       <div v-for="p in points" :key="`${p.chapter}:${p.offset}`" class="point">
         <span>第 {{ p.chapter + 1 }} 节 · {{ p.card.title }}</span><b>{{ p.state }}</b>

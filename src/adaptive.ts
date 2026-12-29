@@ -1,7 +1,12 @@
 import type { Card, Lesson, Memory } from './model'
 
 export type Interview = { question: string; answer: string }[]
-export type Profile = { version: 1; interview: Interview; preference: string }
+export type Profile = {
+  version: 1
+  interview: Interview
+  preference: string
+  placement?: ReturnType<typeof import('./practice').placement>
+}
 
 const generalTopics = [
   '心理学：为什么越想忘记一件事，反而记得越清楚？',

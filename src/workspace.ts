@@ -4,6 +4,7 @@ import * as api from './api'
 import { schedule, nextTopic, record, recordPractice, markMastered, restoreReview } from './schedule'
 import { matchesFormula, teachesLatex, upgradeExercises } from './latex'
 import { isGitUnit, labFor, tasks } from './gitTasks'
+import { adaptPractice, gitCatalog, placement } from './practice'
 import type { repository } from './gitLab'
 import type { Review } from './schedule'
 import type { Platform } from './resources'
@@ -163,6 +164,10 @@ export function useWorkspace() {
   function practice() {
     const learn = unit.value?.learning
     if (!learn || learn.phase !== 'read') return
+    if (learn.cards[learn.cursor].readingOnly) {
+      finishCard(course.value!)
+      return
+    }
     learn.phase = 'quiz'
     void commit(course.value!)
   }
@@ -170,7 +175,7 @@ export function useWorkspace() {
     const item = course.value!
     const learn = item.units[index]?.learning
     if (learn?.phase !== 'done') return false
-    const offset = learn.cards.findIndex(card => card.formula && !card.formula.last && card.memory?.masteredAt == null)
+    const offset = learn.cards.findIndex(card => !card.readingOnly && card.formula && !card.formula.last && card.memory?.masteredAt == null)
     if (offset < 0) return false
     review.value = { id: item.id, unit: index, offset, rotation: 0, answered: false, catchUp: true }
     return true
@@ -294,6 +299,7 @@ export function useWorkspace() {
         const item = migrate(l, note)
         if (item) {
           upgradeExercises(item)
+          adaptPractice(item)
           lessons.value.push(item)
           notes[l.id] = note
         }
@@ -448,7 +454,7 @@ export function useWorkspace() {
     starting.value = true
     try {
       const item = createCourse(draftId.value, plan.value, draft.value)
-      item.profile = draftProfile.value
+      item.profile = { ...draftProfile.value, placement: placement(responses.value) }
       if (!(await commit(item))) return
       notes[item.id] = ''
       lessons.value.unshift(item)
@@ -553,11 +559,21 @@ export function useWorkspace() {
       const handwriting = task === 'teach' && teachesLatex(item, item.units[index])
       const git = task === 'teach' && !handwriting && isGitUnit(item, item.units[index])
       const exercise = git ? 'git' : handwriting ? 'formula' : 'choice'
-      const raw = await api.ask({ ...agent, id, task, unit: index, exercise, page: reading?.page,
-        drill: source ? item.messages.indexOf(source) : undefined, context: learnerContext(item.profile, item) })
+      const request = (context: string) => api.ask({ ...agent, id, task, unit: index, exercise, page: reading?.page,
+        drill: source ? item.messages.indexOf(source) : undefined, context })
+      const context = (git ? gitCatalog(item, item.units[index]) + '\n' : '') + learnerContext(item.profile, item)
+      const raw = await request(context)
       if (task === 'teach') {
         const unit = item.units[index]
-        unit.learning = parseCards(raw, !!unit.body, handwriting, git)
+        let learning = parseCards(raw, !!unit.body, handwriting, git)
+        const originalCards = learning.cards
+        if (!adaptPractice(item, { unit, learning })) {
+          const avoid = originalCards.map(card => card.gitTask ?? card.formula?.target ?? card.question)
+          const retry = await request('上一次全部重复。请改用不同场景和更进阶的任务，避开：' + JSON.stringify(avoid) + '\n' + context)
+          learning = parseCards(retry, !!unit.body, handwriting, git)
+          if (!adaptPractice(item, { unit, learning })) throw Error('本次练习与已有内容重复，已拦截。请重试生成新任务。')
+        }
+        unit.learning = learning
         if (!unit.body)
           unit.body = unit.learning.cards
             .map((card) => '## ' + card.title + '\n\n' + card.body)

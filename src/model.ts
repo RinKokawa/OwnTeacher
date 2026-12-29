@@ -44,6 +44,7 @@ export type Card = {
   formula?: FormulaTask
   gitTask?: GitTask
   gitAssisted?: boolean
+  readingOnly?: boolean
   adjustment?: 'added' | 'declined'
 }
 export type Learning = {
@@ -224,7 +225,7 @@ export function completed(responses: Response[]) {
 export function parseCards(raw: string, legacy = false, handwriting = false, git = false): Learning {
   const err = new Error('短讲义或配套练习不完整，请重试。')
   const list = readObject(raw, err)?.cards
-  if (!Array.isArray(list) || list.length < 2 || list.length > (legacy ? 10 : 5)) throw err
+  if (!Array.isArray(list) || list.length < (git ? 1 : 2) || list.length > (legacy ? 10 : 5)) throw err
   const cards: Card[] = list.map((q) => {
     if (git) {
       const id = q?.gitTask as GitTask
