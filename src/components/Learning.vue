@@ -221,7 +221,7 @@ function addMaterial(e: Event) {
             <div class="chapter-label">第 {{ w.chapter + 1 }} / {{ c.units.length }} 节 · <span v-html="inlineMarkdown(u.title)" /></div>
             <div class="study-meta">
               <strong v-if="w.review?.catchUp">本节手写补练</strong>
-              <strong v-else-if="w.review"><RotateCcw :size="14" />间隔复习</strong>
+              <strong v-else-if="w.review"><RotateCcw :size="14" />间隔复习 · 完成后继续学习</strong>
               <strong v-else
                 >{{ phase === 'read' ? '短讲义' : git ? 'Git 终端实操' : card.formula ? '公式手写' : '随堂练习' }} · {{ learn.cursor + 1 }} /
                 {{ learn.cards.length }}</strong

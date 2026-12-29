@@ -135,10 +135,36 @@ export function useWorkspace() {
     refreshClock()
     overview.value = true
   }
+  type Destination = 'new' | { id: string; index: number }
+  let afterReview: Destination | undefined
+  // Check at navigation boundaries, not on a timer: never replace an in-progress answer.
+  function requireReview(destination?: Destination) {
+    refreshClock()
+    const first = daily.value.due[0]
+    if (!first) return false
+    if (destination) afterReview = destination
+    screen.value = 'study'
+    overview.value = false
+    if (!review.value || review.value.catchUp) openReview(first)
+    if (destination) toast(`先完成到期复习（剩 ${daily.value.due.length} 题），再${destination === 'new' ? '新建课程' : '进入所选章节'}`)
+    return true
+  }
+  function finishReview() {
+    review.value = null
+    if (requireReview()) return
+    const destination = afterReview
+    afterReview = undefined
+    if (destination === 'new') newCourse()
+    else if (destination) {
+      const item = sorted.value.find(s => s.id === destination.id)
+      if (item) select(item, destination.index)
+    }
+  }
   function continueToday() {
     // Keep the answer order and any explanation open when returning from the overview.
-    if (review.value) overview.value = false
-    else resumeDay()
+    if (review.value) {
+      if (!review.value.catchUp || !requireReview()) overview.value = false
+    } else resumeDay()
   }
   function openReview(entry: Review) {
     overview.value = false
@@ -151,19 +177,15 @@ export function useWorkspace() {
     }
   }
   function resumeDay() {
+    if (requireReview()) return
     overview.value = false
-    refreshClock()
-    const due = daily.value.due[0]
-    if (due) openReview(due)
-    else {
-      review.value = null
-      const step = next.value
-      if (step) select(step.item, step.unit)
-    }
+    review.value = null
+    const step = next.value
+    if (step) select(step.item, step.unit)
   }
   function practice() {
     const learn = unit.value?.learning
-    if (!learn || learn.phase !== 'read') return
+    if (!learn || learn.phase !== 'read' || requireReview()) return
     if (learn.cards[learn.cursor].readingOnly) {
       finishCard(course.value!)
       return
@@ -172,6 +194,7 @@ export function useWorkspace() {
     void commit(course.value!)
   }
   function catchUp(index: number) {
+    if (requireReview()) return true
     const item = course.value!
     const learn = item.units[index]?.learning
     if (learn?.phase !== 'done') return false
@@ -239,20 +262,13 @@ export function useWorkspace() {
         return
       }
       // A due review can supersede a feedback page saved before closing.
-      if (learn.phase === 'feedback' && learn.cursor === review.value.offset) {
-        finishCard(item)
-        if (item.progress.includes(chapter.value)) {
-          select(item, chapter.value)
-          return
-        }
-      }
-      if (daily.value.due.length) resumeDay()
-      else review.value = null
+      if (learn.phase === 'feedback' && learn.cursor === review.value.offset) finishCard(item)
+      finishReview()
       return
     }
     if (learn.phase !== 'feedback') return
     finishCard(item)
-    refreshClock()
+    requireReview()
   }
   function finishCard(item: Lesson) {
     const learn = item.units[chapter.value].learning!
@@ -314,7 +330,7 @@ export function useWorkspace() {
         ? { provider: saved.provider, model: saved.model }
         : { provider: available.value[0] ?? 'pi', model: '' }
       screen.value = course.value ? 'study' : !known ? 'setup' : 'goal'
-      if (screen.value === 'study') showOverview()
+      if (screen.value === 'study' && !requireReview()) showOverview()
     } catch (e) {
       fatal.value = String(e)
     }
@@ -366,7 +382,9 @@ export function useWorkspace() {
     planError.value = ''
   }
   function newCourse() {
-    if (planning.value || starting.value) return
+    if (planning.value || starting.value || requireReview('new')) return
+    review.value = null
+    afterReview = undefined
     resetAssessment()
     resetInterview()
     draft.value = newGoal()
@@ -469,7 +487,8 @@ export function useWorkspace() {
   }
 
   function select(item: Lesson, index = item.current) {
-    if (item.deletedAt) return
+    if (item.deletedAt || requireReview({ id: item.id, index })) return
+    afterReview = undefined
     overview.value = false
     review.value = null
     activeId.value = item.id
@@ -492,8 +511,8 @@ export function useWorkspace() {
       await api.setTrashed(item, deletedAt)
       item.deletedAt = deletedAt
       if (remove) {
-        if (review.value?.id === item.id) review.value = null
         if (activeId.value === item.id) activeId.value = sorted.value[0]?.id ?? ''
+        if (review.value?.id === item.id) finishReview()
         if (!sorted.value.length) newCourse()
       } else if (!course.value) {
         select(item)
@@ -522,7 +541,7 @@ export function useWorkspace() {
   }
   async function generateExam(item: Lesson) {
     const id = item.id
-    if (pending[id] || !connected.value) return false
+    if (pending[id] || !connected.value || requireReview()) return false
     const agent = { ...selection.value }
     pending[id] = 'exam'
     examError[id] = undefined
@@ -547,7 +566,7 @@ export function useWorkspace() {
     const id = item.id,
       index = reading?.index ?? chapter.value,
       key = id + '-' + index
-    if (pending[id] || !connected.value) return
+    if (pending[id] || !connected.value || (task === 'teach' && requireReview())) return
     failures[key] = undefined
     if (source) generating[id] = source
     pending[id] = task
@@ -629,7 +648,7 @@ export function useWorkspace() {
     respond,
     review,
     reviewCard,
-    resumeDay,
+    requireReview,
     next,
     slash,
     restore,

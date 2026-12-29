@@ -55,7 +55,7 @@ const focus = computed(() => {
       kind: 'review',
       context: w.review?.catchUp ? 'LaTeX 手写补练' : w.review?.answered
         ? '间隔复习 · 答题解析'
-        : '间隔复习 · ' + w.daily.due.length + ' 题待复习',
+        : '先复习，再学新内容 · 剩 ' + w.daily.due.length + ' 题',
       title,
       detail: w.review ? w.course!.title : first.item.title,
       action: w.review?.answered ? '查看解析' : w.review ? '继续复习' : '开始复习',

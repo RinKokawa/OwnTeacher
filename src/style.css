@@ -777,23 +777,6 @@ small {
   font-size: 14px;
   color: var(--secondary);
 }
-.review-reminder {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 18px;
-  border-radius: 14px;
-  background: var(--highlight);
-}
-.review-reminder strong {
-  font-size: 21px;
-}
-.review-reminder p {
-  margin: 6px 0 0;
-  color: var(--secondary);
-  font-size: 14px;
-  line-height: 1.6;
-}
 .dialog-head h2 {
   font-size: 18px;
   font-weight: 620;

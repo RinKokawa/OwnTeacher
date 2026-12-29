@@ -28,6 +28,11 @@ async function generate() {
     nextTick(() => emit('top'))
   }
 }
+function openExam() {
+  if (!exam.value?.submitted && w.requireReview()) return
+  open.value = true
+  emit('top')
+}
 function move(delta: number) {
   const test = exam.value
   if (!test || test.submitted || !question.value) return
@@ -50,7 +55,7 @@ function move(delta: number) {
         <p class="focus">{{ exam.chapterCount ? '个性化综合测试' : '旧版练习卷' }} ·
           {{ exam.submitted ? `上次答对 ${score} / ${exam.questions.length} 题` : `已作答 ${exam.questions.filter(answered).length} / ${exam.questions.length} 题` }}
         </p>
-        <button class="outline" :disabled="pending === 'exam'" @click="open = true; emit('top')">
+        <button class="outline" :disabled="pending === 'exam'" @click="openExam">
           {{ exam.submitted ? '查看测试结果' : '继续综合测试' }}
         </button>
       </template>

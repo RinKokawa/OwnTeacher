@@ -88,7 +88,7 @@
 [data-accent="rose"] { --accent-light: #a33e69; --accent-dark: #f7a0c4; }
 :root { --accent-text: var(--accent); accent-color: var(--accent-text); }
 
-:root[data-theme="dark"] :is(.illustration, .dash-cta img, .review-reminder img, .chat-empty img),
+:root[data-theme="dark"] :is(.illustration, .dash-cta img, .chat-empty img),
 :root[data-theme="dark"] .brand img {
   filter: invert(1);
   mix-blend-mode: screen;

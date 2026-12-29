@@ -65,8 +65,8 @@ function back() {
     return
   }
   w.planError = ''
-  if (w.course) w.screen = 'study'
-  else w.screen = 'setup'
+  if (!w.course) w.screen = 'setup'
+  else if (!w.requireReview()) w.screen = 'study'
 }
 function submit() {
   if (w.screen === 'goal') void w.beginAssessment()
