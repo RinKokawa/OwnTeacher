@@ -235,6 +235,9 @@ function addMaterial(e: Event) {
                 />
               </div>
             </div>
+            <button v-if="w.review && !w.review.catchUp && !rereading" type="button" class="slash"
+              title="标为完全掌握，不再复习本题" aria-label="斩，标为完全掌握，不再复习本题"
+              @click="slash">斩</button>
           </div>
           <div v-if="progress && w.review" class="review-progress">
             <div class="review-counts" aria-live="polite">
@@ -248,10 +251,6 @@ function addMaterial(e: Event) {
               :aria-valuenow="progress.done" :aria-valuemax="progress.total" aria-valuemin="0">
               <i :style="{ width: (progress.done / Math.max(1, progress.total)) * 100 + '%' }" />
             </div>
-          </div>
-          <div v-if="w.review && !w.review.catchUp && (phase === 'quiz' || feedback) && !rereading" class="question-tools">
-            <button class="slash" title="标为完全掌握，不再复习本题" aria-label="斩，标为完全掌握，不再复习本题"
-              @click="slash">斩</button>
           </div>
           <template v-if="phase === 'read' || rereading">
             <h1 v-html="inlineMarkdown(card.title)" />
@@ -382,21 +381,43 @@ function addMaterial(e: Event) {
 <style scoped>
 .study-heading {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 16px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  container-type: inline-size;
   margin-bottom: 17px;
 }
 .back-to-reading {
-  grid-row: 1 / 3;
-  align-self: stretch;
+  grid-area: 1 / 1 / 3 / 2;
+  align-self: center;
+  min-height: 44px;
+  margin-right: 16px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+  background: var(--soft);
   white-space: nowrap;
 }
+.back-to-reading:hover { background: var(--hover); }
 .study-heading > .chapter-label,
 .study-heading > .study-meta { grid-column: 2; }
-.study-heading > .study-meta { margin-bottom: 0; }
-.study-heading:not(:has(.back-to-reading)) { column-gap: 0; }
-.question-tools { display: flex; align-items: center; }
-.slash { margin-left: auto; width: 36px; height: 36px; border-radius: 9px; font-size: 18px; font-weight: 700; color: var(--accent-text); background: var(--highlight); border: 1px solid currentColor; }
+.study-heading > .study-meta { margin-bottom: 0; flex-wrap: wrap; row-gap: 2px; }
+.slash {
+  grid-area: 1 / 3 / 3 / 4;
+  align-self: center;
+  margin-left: 16px;
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--accent-text);
+  background: var(--highlight);
+  border: 1px solid currentColor;
+}
+@container (max-width: 500px) {
+  .back-to-reading { padding-inline: 8px; margin-right: 10px; }
+  .slash { margin-left: 10px; }
+  .study-meta strong { flex-wrap: nowrap; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .slash { transition: transform 120ms ease-out, color 120ms; }
   .slash:hover { transform: rotate(-8deg) scale(1.12); color: #e1513b; }
