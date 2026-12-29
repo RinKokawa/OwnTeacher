@@ -115,18 +115,20 @@ export function execute(r: Repo, line: string): string {
   if (cmd === 'commit' && n === 2 && ['-m', '--message'].includes(a) && b.trim()) {
     if (!staged.length) return 'nothing added to commit · 暂存区没有新改动'
     const id = (++r.serial).toString(16).padStart(7, '0')
-    r.seen.delete('clean')
+    r.seen.clear()
     log.push({ id, message: b, files: new Map(r.index) })
     return `[${r.branch} ${id}] ${b}\n ${staged.length} file(s) changed`
   }
   if (cmd === 'log' && args.every(x => ['--oneline', '--graph', '--decorate'].includes(x))) {
     if (!log.length) return `fatal: your current branch '${r.branch}' does not have any commits yet`
     r.seen.add('log')
+    r.seen.add('log:' + r.branch)
     return log.slice().reverse().map(c => `${args.includes('--graph') ? '* ' : ''}${c.id} ${c.message}`).join('\n')
   }
   if (cmd === 'diff' && (!n || (n === 1 && ['--cached', '--staged'].includes(a)))) {
     const before = n ? head(r) : r.index, after = n ? r.index : r.work
     const files = n ? staged : modified
+    if (n && files.length) r.seen.add('cachedOnly')
     if (files.length && (!n || r.seen.has('diff'))) r.seen.add(n ? 'cached' : 'diff')
     return files.map(k => `diff --git a/${k} b/${k}\n-${(before.get(k) ?? '').trimEnd()}\n+${after.get(k)!.trimEnd()}`).join('\n')
   }

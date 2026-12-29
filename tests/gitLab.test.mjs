@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execute, status, repository } from '../src/gitLab.ts'
-import { tasks, startLab, labFor, isGitUnit } from '../src/gitTasks.ts'
+import { tasks, startLab, labFor, isGitUnit, practiceFeedback } from '../src/gitTasks.ts'
 import { parseCards } from '../src/model.ts'
 import { recordPractice, schedule } from '../src/schedule.ts'
 
@@ -9,11 +9,36 @@ for (const [id, task] of Object.entries(tasks)) {
   test(`Git ${id}: 必须实际完成操作，重置时隔离`, () => {
     const repo = startLab(id)
     assert.equal(task.done(repo), false)
-    for (const command of task.hint.split('\n')) execute(repo, command)
+    for (const command of task.hint.split('\n')) {
+      if (!task.done(repo)) assert.ok(practiceFeedback(id, repo))
+      execute(repo, command)
+    }
     assert.equal(task.done(repo), true)
+    assert.equal(practiceFeedback(id, repo), '')
     assert.equal(task.done(startLab(id)), false)
   })
 }
+
+test('提前暂存时指出漏看的差异，取消暂存后可继续而不必重置', () => {
+  const repo = startLab('diff')
+  const check = () => practiceFeedback('diff', repo)
+  execute(repo, 'git status')
+  assert.match(check(), /具体改了哪些行/)
+  execute(repo, 'git add README.md')
+  execute(repo, 'git diff --staged')
+  const before = structuredClone(repo)
+  assert.match(check(), /取消暂存/)
+  assert.deepEqual(repo, before)
+  execute(repo, 'git restore --staged README.md')
+  assert.match(check(), /暂存前/)
+  execute(repo, 'git diff')
+  assert.match(check(), /下一步是暂存/)
+  execute(repo, 'git add README.md')
+  assert.match(check(), /暂存区与上次提交/)
+  execute(repo, 'git diff --staged')
+  assert.equal(check(), '')
+  assert.equal(tasks.diff.done(repo), true)
+})
 
 test('初始化不提交，重复初始化保留历史；只提交暂存快照', () => {
   const r = repository()
